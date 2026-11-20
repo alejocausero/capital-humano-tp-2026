@@ -1,6 +1,10 @@
 # Prototipo de interfaces — Capit@l Humano
 
-`interfaces.html` muestra cómo quedan las pantallas del sistema. Se abre con doble clic en cualquier navegador
+> **Versión conectada:** las pantallas reales están en `api/src/main/resources/static/index.html` y las sirve la API.
+> Con el sistema levantado (`scripts/iniciar-entorno.ps1`) se abren en **http://localhost:8080** y trabajan contra la base de datos.
+> Los datos para probar de más abajo valen para las dos versiones.
+
+`interfaces.html` es la versión offline de las mismas pantallas. Se abre con doble clic en cualquier navegador
 y no necesita la API ni la base de datos: trabaja con los mismos datos de `db/seed_datos.sql`, cargados en memoria.
 Lo que se hace en una pantalla impacta en las demás (por ejemplo, una clave generada al evaluar candidatos sirve
 para ingresar al cuestionario). Al recargar la página vuelven los datos originales.

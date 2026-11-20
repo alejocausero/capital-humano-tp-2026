@@ -1,7 +1,7 @@
 # Levanta el entorno local de Capit@l Humano en esta maquina:
 #   1. PostgreSQL 16 (binarios portables en C:\Users\<usuario>\pg16, sin servicio de Windows)
 #   2. (opcional) recrea la base capital_humano con esquema + seed
-#   3. La API Spring Boot en http://localhost:8080 (Swagger: /swagger-ui.html)
+#   3. La API Spring Boot, que tambien sirve las pantallas del sistema en http://localhost:8080 (Swagger: /swagger-ui.html)
 #
 # Uso (desde la raiz del repo):
 #   powershell -ExecutionPolicy Bypass -File scripts\iniciar-entorno.ps1            # levanta todo
@@ -57,6 +57,6 @@ if ($ResetDb) {
 }
 
 # 3. API Spring Boot (queda corriendo en esta ventana; Ctrl+C para detenerla)
-Write-Host 'Iniciando la API en http://localhost:8080 (Swagger: http://localhost:8080/swagger-ui.html)'
+Write-Host 'Iniciando el sistema. Cuando aparezca "Started CapitalHumanoApplication", abrir http://localhost:8080 (Swagger: http://localhost:8080/swagger-ui.html)'
 Push-Location (Join-Path $repo 'api')
 try { .\mvnw.cmd spring-boot:run } finally { Pop-Location }
