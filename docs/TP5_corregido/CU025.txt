@@ -1,0 +1,243 @@
+@startuml
+skinparam style strictuml
+skinparam sequenceMessageAlign center
+
+' CU025 - Evaluar Candidatos (version corregida segun devolucion de la etapa)
+' Correcciones:
+'  - Se modela la carga de la lista de puestos (y empresas) al abrir la pantalla de seleccion.
+'  - La validacion de competencias evaluables accede a datos: obtiene el puesto,
+'    los factores de cada competencia (FactorDAO) y cuenta las preguntas de cada factor (PreguntaDAO).
+'  - Se modela la generacion de la clave de ingreso de 8 caracteres por candidato,
+'    asignada al candidato y al cuestionario.
+
+actor "Consultor" as consultor
+participant "UI_EvaluarCandidatos" as uiEval
+participant "GestorCandidato" as gestorCand
+participant "CandidatoDAO" as daoCand
+participant "UI_SeleccionFuncionEmpresa" as uiPuesto
+participant "GestorPuesto" as gestorPuesto
+participant "PuestoDAO" as daoPuesto
+participant "EmpresaDAO" as daoEmp
+participant "GestorCompetencia" as gestorComp
+participant "FactorDAO" as daoFact
+participant "PreguntaDAO" as daoPreg
+participant "UI_ListaCandidatosParaEvaluar" as uiLista
+participant "GestorEvaluacion" as gestorEval
+participant "EvaluacionDAO" as daoEval
+participant "CuestionarioDAO" as daoCuest
+
+consultor -> uiEval : Selecciona del menú "Evaluar Candidatos" (Paso 1)
+activate uiEval
+uiEval --> consultor : Presenta pantalla Búsqueda de Candidatos (Paso 2)
+
+consultor -> uiEval : Completa filtros y presiona Buscar (Paso 3)
+uiEval -> gestorCand : buscarCandidatos(apellido, nombre, nro)
+activate gestorCand
+gestorCand -> daoCand : buscarPorCriterios(apellido, nombre, nro)
+activate daoCand
+daoCand --> gestorCand : List<Candidato>
+deactivate daoCand
+gestorCand --> uiEval : List<CandidatoGestionDTO>
+deactivate gestorCand
+uiEval --> consultor : Muestra grilla con candidatos
+
+loop Selección de candidatos (hasta presionar "Siguiente" sin errores)
+    alt Ningún candidato seleccionado (Flujo 4.A)
+        consultor -> uiEval : Presiona "Agregar" sin seleccionar
+        uiEval --> consultor : Mensaje "Debe seleccionar uno o más candidatos"
+    else Candidatos seleccionados (Pasos 4 y 5)
+        consultor -> uiEval : Selecciona candidatos y presiona "Agregar"
+        uiEval -> uiEval : agregarCandidatos()
+        uiEval --> consultor : Agrega candidatos a grilla "Candidatos a evaluar"
+    else Quitar candidato (Flujo 5.A)
+        consultor -> uiEval : Selecciona candidato y presiona "Quitar"
+        uiEval -> uiEval : quitarCandidatos()
+        uiEval --> consultor : Quita de la grilla
+    else Consultor presiona "Siguiente" (Paso 6)
+        consultor -> uiEval : Presiona "Siguiente"
+        uiEval -> uiEval : siguiente()
+        loop Para cada candidato a evaluar
+            uiEval -> gestorCand : tieneCuestionarioActivo(candidato)
+            activate gestorCand
+            gestorCand -> daoEval : buscarPorCandidato(candidato)
+            activate daoEval
+            daoEval --> gestorCand : List<Evaluacion>
+            deactivate daoEval
+            gestorCand --> uiEval : boolean
+            deactivate gestorCand
+        end
+        alt Hay cuestionarios activos o en proceso (Flujo 6.A)
+            uiEval --> consultor : Mensaje "Los candidatos X poseen cuestionarios activos/en proceso" y retorna al paso 4
+        end
+    end
+end
+
+uiEval -> uiPuesto : <<create>> (candidatosAEvaluar) (Paso 7)
+deactivate uiEval
+activate uiPuesto
+
+' ---- Carga de la lista de puestos y empresas ----
+uiPuesto -> gestorPuesto : obtenerPuestos()
+activate gestorPuesto
+gestorPuesto -> daoPuesto : buscarTodos()
+activate daoPuesto
+daoPuesto --> gestorPuesto : List<Puesto>
+deactivate daoPuesto
+gestorPuesto -> gestorPuesto : convertirAPuestoDTO(List<Puesto>)
+gestorPuesto --> uiPuesto : List<PuestoDTO>
+deactivate gestorPuesto
+
+uiPuesto -> gestorPuesto : obtenerEmpresas()
+activate gestorPuesto
+gestorPuesto -> daoEmp : buscarTodos()
+activate daoEmp
+daoEmp --> gestorPuesto : List<Empresa>
+deactivate daoEmp
+gestorPuesto --> uiPuesto : List<Empresa>
+deactivate gestorPuesto
+
+uiPuesto -> uiPuesto : cargarCombos(puestos, empresas)
+uiPuesto --> consultor : Presenta la pantalla de Evaluación con la lista de funciones/puestos y empresas
+
+loop Hasta seleccionar una función válida
+    consultor -> uiPuesto : Selecciona función/puesto y empresa (Paso 8)
+    uiPuesto -> gestorPuesto : obtenerPuesto(puestoDTO.codigo)
+    activate gestorPuesto
+    gestorPuesto -> daoPuesto : buscarPorCodigo(codigo)
+    activate daoPuesto
+    daoPuesto --> gestorPuesto : Puesto (con sus CaracteristicaPuesto)
+    deactivate daoPuesto
+    gestorPuesto --> uiPuesto : puesto
+    deactivate gestorPuesto
+
+    ' ---- Validacion de competencias evaluables con acceso a datos (Paso 9) ----
+    uiPuesto -> gestorComp : validarCompetenciasEvaluables(puesto)
+    activate gestorComp
+    gestorComp -> gestorComp : competencias = obtenerCompetenciasDeCaracteristicas(puesto)
+    loop Para cada competencia del puesto
+        gestorComp -> daoFact : buscarPorCompetencia(competencia)
+        activate daoFact
+        daoFact --> gestorComp : List<Factor>
+        deactivate daoFact
+        loop Para cada factor (hasta encontrar uno evaluable)
+            gestorComp -> daoPreg : contarPorFactor(factor.idFactor)
+            activate daoPreg
+            daoPreg --> gestorComp : int cantPreguntas
+            deactivate daoPreg
+        end
+        opt Sin factores o ningún factor con al menos 2 preguntas
+            gestorComp -> gestorComp : competenciasInvalidas.add(competencia.nombre)
+        end
+    end
+
+    alt Hay competencias no evaluables (Flujo 9.A)
+        gestorComp --> uiPuesto : NegocioException(competenciasInvalidas)
+        uiPuesto -> uiPuesto : mostrarErrorCompetenciasNoEvaluables()
+        uiPuesto --> consultor : Muestra nombres de competencias inválidas
+        consultor -> uiPuesto : Presiona "Aceptar"
+        uiPuesto --> consultor : Finaliza CU
+    else Competencias válidas
+        gestorComp --> uiPuesto : void
+        deactivate gestorComp
+        uiPuesto --> consultor : Muestra lista de competencias y ponderación requerida
+    end
+
+    consultor -> uiPuesto : Presiona "Siguiente" (Paso 10)
+    alt No selecciona función (Flujo 10.A)
+        uiPuesto --> consultor : Mensaje "Debe seleccionar una función" y retorna al paso 8
+    end
+end
+
+uiPuesto -> uiLista : <<create>> (candidatos, puesto, empresa) (Paso 11)
+deactivate uiPuesto
+activate uiLista
+uiLista --> consultor : Presenta la lista de candidatos a evaluar
+
+alt Presiona "Cancelar" (Flujo 12.A)
+    consultor -> uiLista : Presiona "Cancelar"
+    uiLista -> uiLista : cancelar()
+    uiLista --> consultor : Retorna a pantalla principal y finaliza CU
+
+else Presiona "Finalizar" (Pasos 12 y 13)
+    consultor -> uiLista : Presiona "Finalizar"
+    uiLista -> uiLista : finalizar()
+    uiLista -> gestorEval : iniciarEvaluacion(nrosCandidatos, codigoPuesto, idEmpresa)
+    activate gestorEval
+
+    gestorEval -> gestorPuesto : obtenerPuesto(codigoPuesto)
+    activate gestorPuesto
+    gestorPuesto -> daoPuesto : buscarPorCodigo(codigoPuesto)
+    activate daoPuesto
+    daoPuesto --> gestorPuesto : Puesto
+    deactivate daoPuesto
+    gestorPuesto --> gestorEval : puesto
+    deactivate gestorPuesto
+
+    loop Para cada candidato
+        gestorEval -> gestorCand : obtenerCandidato(nroCandidato)
+        activate gestorCand
+        gestorCand -> daoCand : buscarPorNumero(nroCandidato)
+        activate daoCand
+        daoCand --> gestorCand : Candidato
+        deactivate daoCand
+        gestorCand --> gestorEval : candidato
+        deactivate gestorCand
+
+        ' ---- Generacion de la clave de ingreso ----
+        gestorEval -> gestorEval : clave = generarClaveAleatoria()
+        note right of gestorEval
+            Clave alfanumérica de 8 caracteres
+            generada con SecureRandom
+        end note
+        gestorEval -> gestorEval : candidato.setClaveIngreso(clave)
+        gestorEval -> daoCand : actualizar(candidato)
+        activate daoCand
+        daoCand --> gestorEval : void
+        deactivate daoCand
+
+        create "e : Evaluacion" as eval
+        gestorEval -> eval : <<create>> (estado = "Activo", candidato, puesto, empresa)
+        gestorEval -> daoEval : guardar(e)
+        activate daoEval
+        daoEval --> gestorEval : void
+        deactivate daoEval
+
+        create "c : Cuestionario" as cuest
+        gestorEval -> cuest : <<create>> (estado = "Activo", clave, tiempoLimite, instrucciones)
+        gestorEval -> daoCuest : guardar(c, e.idEvaluacion)
+        activate daoCuest
+        daoCuest --> gestorEval : void
+        deactivate daoCuest
+
+        gestorEval -> gestorEval : resultado.add(CandidatoGestionDTO con clave)
+    end
+
+    gestorEval --> uiLista : List<CandidatoGestionDTO> (con claves de ingreso)
+    deactivate gestorEval
+
+    uiLista --> consultor : Muestra candidatos con sus claves generadas y pregunta si desea exportar a Excel
+
+    alt Desea exportar (Pasos 14, 15, 16, 17)
+        consultor -> uiLista : Selecciona exportar a Excel
+        uiLista --> consultor : Muestra selector de carpeta
+        alt Cancela exportación (Flujo 16.A)
+            consultor -> uiLista : Presiona "Cancelar"
+            uiLista --> consultor : Vuelve al paso 14
+        else Confirma exportación
+            consultor -> uiLista : Selecciona carpeta y presiona "Guardar"
+            uiLista -> gestorEval : exportarCandidatosExcel(candidatosDTO, nombreFuncion)
+            activate gestorEval
+            gestorEval -> gestorEval : generarNombreArchivoExcel(nombreFuncion)
+            gestorEval --> uiLista : byte[] (aaaa-mm-dd-hh-mm-NombreFuncion.xls)
+            deactivate gestorEval
+            uiLista -> uiLista : guardarArchivo(carpeta)
+            uiLista --> consultor : Guarda el archivo
+        end
+    else No desea exportar (Flujo 14.A)
+        consultor -> uiLista : Selecciona no exportar
+    end
+
+    uiLista --> consultor : Finaliza CU y retorna a pantalla principal (Paso 18)
+end
+deactivate uiLista
+@enduml

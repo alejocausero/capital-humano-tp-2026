@@ -1,0 +1,289 @@
+@startuml
+skinparam style strictuml
+skinparam sequenceMessageAlign center
+
+' CU026 - Completar cuestionario (version corregida para que coincida con la implementacion)
+' Correcciones respecto del TP6:
+'  - Las precondiciones de tiempo y de cantidad maxima de accesos las evalua el gestor
+'    en prepararIngresoCuestionario(idEvaluacion); la UI solo reacciona al resultado.
+'  - Se modela el control y el incremento de la cantidad de accesos (Flujo 1.C).
+'  - EvaluacionDAO recupera la evaluacion junto con su cuestionario.
+'  - armarCuestionario obtiene el puesto via GestorPuesto y valida las competencias evaluables.
+'  - El wizard invoca un unico metodo responderBloque(idEvaluacion, bloque, respuestas),
+'    que valida las preguntas faltantes, registra las respuestas y decide el siguiente bloque.
+'  - Se modela la creacion de ResultadoEvaluacion / ResultadoCompetencia y su persistencia.
+
+actor "Candidato" as candidato
+participant "UI_CuestionarioInstrucciones" as uiInst
+participant "GestorEvaluacion" as gestorEval
+participant "EvaluacionDAO" as daoEval
+participant "CuestionarioDAO" as daoCuest
+participant "GestorPuesto" as gestorPuesto
+participant "PuestoDAO" as daoPuesto
+participant "GestorCompetencia" as gestorComp
+participant "FactorDAO" as daoFact
+participant "GestorPregunta" as gestorPreg
+participant "PreguntaDAO" as daoPreg
+participant "ResultadoEvaluacionDAO" as daoRes
+participant "UI_CuestionarioPreguntas" as uiPreg
+
+candidato -> uiInst : Ingresa a realizar el cuestionario
+activate uiInst
+
+uiInst -> gestorEval : prepararIngresoCuestionario(idEvaluacion)
+activate gestorEval
+
+gestorEval -> gestorEval : obtenerEvaluacion(idEvaluacion)
+activate gestorEval
+gestorEval -> daoEval : buscarPorId(idEvaluacion)
+activate daoEval
+daoEval -> daoCuest : buscarPorEvaluacion(evaluacion)
+activate daoCuest
+daoCuest --> daoEval : Cuestionario
+deactivate daoCuest
+daoEval --> gestorEval : Evaluacion (con su Cuestionario)
+deactivate daoEval
+deactivate gestorEval
+
+alt Estado "Activo" y se superó el plazo permitido en Activo (Flujo 1.B)
+    gestorEval -> gestorEval : tiempoAgotado(evaluacion)
+    note right of gestorEval : estado = "Sin Contestar"
+    gestorEval -> daoCuest : actualizar(cuestionario)
+    gestorEval -> daoEval : actualizar(evaluacion)
+    gestorEval --> uiInst : NegocioException("quedó Sin Contestar")
+    uiInst -> uiInst : mostrarTiempoAgotado()
+    uiInst --> candidato : Avisa que el cuestionario quedó "Sin Contestar" y finaliza CU
+
+else Estado "En Proceso" y se superó el tiempo límite (Flujo 1.A)
+    gestorEval -> gestorEval : tiempoAgotado(evaluacion)
+    note right of gestorEval : estado = "Incompleto"
+    gestorEval -> daoCuest : actualizar(cuestionario)
+    gestorEval -> daoEval : actualizar(evaluacion)
+    gestorEval --> uiInst : NegocioException("quedó Incompleto")
+    uiInst -> uiInst : mostrarTiempoAgotado()
+    uiInst --> candidato : Avisa que el cuestionario quedó "Incompleto" y finaliza CU
+
+else Estado "En Proceso" y se superó la cantidad máxima de accesos
+    gestorEval -> gestorEval : tiempoAgotado(evaluacion)
+    note right of gestorEval : estado = "Incompleto"
+    gestorEval -> daoCuest : actualizar(cuestionario)
+    gestorEval -> daoEval : actualizar(evaluacion)
+    gestorEval --> uiInst : NegocioException("superó la cantidad máxima de accesos")
+    uiInst --> candidato : Avisa que el cuestionario quedó "Incompleto" y finaliza CU
+
+else Estado "En Proceso" vigente - el actor ya había ingresado (Flujo 1.C)
+    gestorEval -> gestorEval : cuestionario.setCantidadAccesos(accesos + 1)
+    gestorEval -> gestorEval : cuestionario.setUltimoIngreso(ahora)
+    gestorEval -> daoCuest : actualizar(cuestionario)
+    activate daoCuest
+    daoCuest --> gestorEval : void
+    deactivate daoCuest
+    gestorEval -> gestorEval : bloque = calcularBloquePendiente(cuestionario)
+    gestorEval -> gestorEval : construirCuestionarioDTO(evaluacion, bloque)
+    gestorEval --> uiInst : CandidatoCuestionarioDTO (bloque pendiente)
+    uiInst -> uiPreg : <<create>>(CandidatoCuestionarioDTO) (Flujo 1.C.1)
+    activate uiPreg
+
+else Estado "Activo" vigente (Paso 1)
+    gestorEval -> gestorEval : construirCuestionarioDTO(evaluacion, 1)
+    gestorEval --> uiInst : CandidatoCuestionarioDTO (instrucciones)
+    deactivate gestorEval
+
+    uiInst -> uiInst : mostrar()
+    uiInst --> candidato : Presenta pantalla "Cuestionario - Instrucciones" con botones Aceptar y Cancelar
+
+    alt El actor presiona "Cancelar" (Flujo 2.A)
+        candidato -> uiInst : Presiona "Cancelar"
+        uiInst -> uiInst : cerrar()
+        uiInst --> candidato : Finaliza CU
+
+    else El actor lee las instrucciones y presiona "Aceptar" (Paso 2)
+        candidato -> uiInst : Presiona "Aceptar"
+
+        ' Paso 3: armado dinamico del cuestionario
+        uiInst -> gestorEval : armarCuestionario(idEvaluacion)
+        activate gestorEval
+
+        gestorEval -> daoEval : buscarPorId(idEvaluacion)
+        activate daoEval
+        daoEval --> gestorEval : Evaluacion (con su Cuestionario)
+        deactivate daoEval
+
+        gestorEval -> gestorPuesto : obtenerPuesto(evaluacion.puesto.codigo)
+        activate gestorPuesto
+        gestorPuesto -> daoPuesto : buscarPorCodigo(codigo)
+        activate daoPuesto
+        daoPuesto --> gestorPuesto : Puesto
+        deactivate daoPuesto
+        gestorPuesto --> gestorEval : puesto
+        deactivate gestorPuesto
+
+        gestorEval -> gestorComp : validarCompetenciasEvaluables(puesto)
+        activate gestorComp
+        gestorComp --> gestorEval : void
+        deactivate gestorComp
+
+        gestorEval -> gestorComp : obtenerCompetenciasPorPuesto(puesto.codigo)
+        activate gestorComp
+        gestorComp -> daoPuesto : buscarPorCodigo(codigo)
+        activate daoPuesto
+        daoPuesto --> gestorComp : Puesto
+        deactivate daoPuesto
+        gestorComp -> gestorComp : obtenerCompetenciasDeCaracteristicas(puesto)
+        gestorComp --> gestorEval : List<Competencia>
+        deactivate gestorComp
+
+        loop Por cada competencia a evaluar
+            gestorEval -> gestorComp : obtenerFactoresPorCompetencia(competencia)
+            activate gestorComp
+            gestorComp -> daoFact : buscarPorCompetencia(competencia)
+            activate daoFact
+            daoFact --> gestorComp : List<Factor>
+            deactivate daoFact
+            gestorComp --> gestorEval : List<Factor>
+            deactivate gestorComp
+
+            loop Por cada factor
+                gestorEval -> gestorPreg : buscarPreguntas(competencia, factor, null)
+                activate gestorPreg
+                gestorPreg -> daoPreg : buscarPorCriterios(competencia, factor, null)
+                activate daoPreg
+                daoPreg --> gestorPreg : List<Pregunta>
+                deactivate daoPreg
+                gestorPreg --> gestorEval : List<Pregunta>
+                deactivate gestorPreg
+
+                opt El factor dispone de al menos 2 preguntas
+                    gestorEval -> gestorEval : seleccionarPreguntasAleatorias(preguntas, 2)
+                end
+            end
+        end
+
+        alt No se seleccionó ninguna pregunta
+            gestorEval --> uiInst : NegocioException("No se encontraron suficientes preguntas")
+            uiInst --> candidato : Muestra mensaje de error y finaliza CU
+        else Hay preguntas seleccionadas
+            gestorEval -> gestorEval : ordenarPreguntasAleatoriamente(preguntas)
+            gestorEval -> gestorEval : agruparEnBloques(preguntas)
+            gestorEval -> gestorEval : cuestionario: estado = "En Proceso", fechaInicio, accesos = 1
+            gestorEval -> gestorEval : evaluacion: estado = "En Proceso"
+
+            gestorEval -> daoCuest : actualizar(cuestionario)
+            activate daoCuest
+            daoCuest --> gestorEval : void
+            deactivate daoCuest
+
+            gestorEval -> daoEval : actualizar(evaluacion)
+            activate daoEval
+            daoEval --> gestorEval : void
+            deactivate daoEval
+
+            gestorEval --> uiInst : CandidatoCuestionarioDTO (bloque 1)
+            deactivate gestorEval
+
+            uiInst -> uiPreg : <<create>>(CandidatoCuestionarioDTO) (Paso 4)
+            deactivate uiInst
+            activate uiPreg
+        end
+    end
+end
+
+' ---- Wizard de preguntas (Pasos 4 a 9) ----
+opt Se presentó UI_CuestionarioPreguntas (Paso 4 o Flujo 1.C.1)
+uiPreg -> uiPreg : mostrar()
+uiPreg --> candidato : Presenta el bloque de preguntas aún no respondido
+
+loop Mientras existan bloques de preguntas por contestar
+    candidato -> uiPreg : Contesta las preguntas del bloque y presiona "Siguiente" / "Finalizar" (Paso 5)
+    uiPreg -> uiPreg : respuestas = armarRespuestas() : List<ItemRespuestaDTO>
+
+    uiPreg -> gestorEval : responderBloque(idEvaluacion, bloque, respuestas)
+    activate gestorEval
+
+    gestorEval -> daoEval : buscarPorId(idEvaluacion)
+    activate daoEval
+    daoEval --> gestorEval : Evaluacion (con su Cuestionario)
+    deactivate daoEval
+
+    alt Se agotó el tiempo límite durante la resolución (Flujo 1.A)
+        gestorEval -> gestorEval : tiempoAgotado(evaluacion)
+        gestorEval -> daoCuest : actualizar(cuestionario)
+        gestorEval -> daoEval : actualizar(evaluacion)
+        gestorEval --> uiPreg : NegocioException("quedó Incompleto")
+        uiPreg -> uiPreg : mostrarTiempoAgotado()
+        uiPreg --> candidato : Avisa que el cuestionario quedó "Incompleto" y finaliza CU
+
+    else Quedaron preguntas del bloque sin responder (Flujo 6.A)
+        gestorEval -> gestorEval : validarPreguntasFaltantes(preguntasDelBloque, respuestas)
+        gestorEval --> uiPreg : NegocioException("Debe responder todas las preguntas del bloque")
+        uiPreg -> uiPreg : mostrarErrores()
+        uiPreg --> candidato : Muestra mensaje de error y mantiene el bloque con las respuestas cargadas
+
+    else Todas las preguntas del bloque respondidas (Pasos 6 y 7)
+        loop Por cada pregunta del bloque
+            create "rc : RespuestaCompletada" as rc
+            gestorEval -> rc : <<create>>(pregunta, itemElegido)
+        end
+
+        gestorEval -> gestorEval : completarCuestionario(evaluacion, respuestas)
+        activate gestorEval
+        gestorEval -> daoCuest : actualizar(cuestionario)
+        activate daoCuest
+        daoCuest --> gestorEval : void
+        deactivate daoCuest
+        deactivate gestorEval
+
+        alt Existen más bloques de preguntas (Flujo 8.A)
+            gestorEval -> gestorEval : construirCuestionarioDTO(evaluacion, bloque + 1)
+            gestorEval --> uiPreg : CandidatoCuestionarioDTO (siguiente bloque)
+            uiPreg -> uiPreg : actualizar()
+            uiPreg --> candidato : Presenta el siguiente bloque de preguntas
+
+        else Es el último bloque (Paso 8)
+            gestorEval -> gestorEval : finalizarEvaluacion(evaluacion)
+            activate gestorEval
+            gestorEval -> gestorEval : cuestionario y evaluacion: estado = "Completo", fechaFin
+
+            create "resultado : ResultadoEvaluacion" as resultado
+            gestorEval -> resultado : <<create>>(evaluacion)
+            gestorEval -> resultado : calcularResultado()
+            activate resultado
+            loop Por cada CaracteristicaPuesto (competencia del puesto)
+                create "resComp : ResultadoCompetencia" as resComp
+                resultado -> resComp : <<create>>(competencia, ponderacionRequerida, respuestas)
+                resultado -> resComp : calcular()
+                activate resComp
+                resComp --> resultado : void
+                deactivate resComp
+            end
+            resultado -> resultado : calcular puntajeTotal y aprobado
+            resultado --> gestorEval : void
+            deactivate resultado
+
+            gestorEval -> daoRes : guardar(resultado)
+            activate daoRes
+            daoRes --> gestorEval : void
+            deactivate daoRes
+
+            gestorEval -> daoCuest : actualizar(cuestionario)
+            activate daoCuest
+            daoCuest --> gestorEval : void
+            deactivate daoCuest
+
+            gestorEval -> daoEval : actualizar(evaluacion)
+            activate daoEval
+            daoEval --> gestorEval : void
+            deactivate daoEval
+            deactivate gestorEval
+
+            gestorEval --> uiPreg : CandidatoCuestionarioDTO (estado "Completo")
+            deactivate gestorEval
+
+            uiPreg -> uiPreg : cerrar()
+            uiPreg --> candidato : Informa "Cuestionario completado con éxito" y finaliza CU (Paso 9)
+            deactivate uiPreg
+        end
+    end
+end
+end
+@enduml
