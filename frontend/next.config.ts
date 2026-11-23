@@ -6,6 +6,8 @@ import type { NextConfig } from 'next';
  */
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  // Oculta el boton flotante "N" de Next.js que aparece en modo desarrollo y tapa el pie del menu.
+  devIndicators: false,
 };
 
 export default nextConfig;
