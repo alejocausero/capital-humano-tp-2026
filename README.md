@@ -22,7 +22,7 @@ En esta etapa inicial se encuentra implementado y versionado en el repositorio:
   - `src/services`: `ApiClient` (cliente HTTP único), un servicio por controlador (`CatalogoService`, `PreguntaService`, `EvaluacionService`, `OrdenMeritoService`) y `ServiceFactory`.
   - `src/components/screens`: pantallas con el nombre de su clase en los diagramas de secuencia (`UI_GestionPreguntas`, `UI_AltaPregunta`, `UI_EvaluarCandidatos`, `UI_SeleccionFuncionEmpresa`, `UI_ListaCandidatosParaEvaluar`, `UI_CuestionarioInstrucciones`, `UI_CuestionarioPreguntas`, `UI_EmitirOrdenMerito`, `UI_ResultadoOrdenMerito`).
 
-> **Pendiente para siguientes etapas:** pruebas unitarias con JUnit 5 y Mockito (mínimo 80% de cobertura en 3 clases de la capa de servicio/gestores) y documentación JavaDoc.
+- **Tests (`test/`):** 85 pruebas unitarias con JUnit 5 y Mockito sobre `GestorPregunta`, `GestorEvaluacion` y `GestorOrdenMerito` (cobertura de líneas de alrededor del 98 % en cada uno). Los DAO se reemplazan por mocks, así que no necesitan la base de datos. Se corren desde `api` con `mvnw test`; el reporte de cobertura (JaCoCo) queda en `api/target/site/jacoco/index.html`.
 
 ---
 
