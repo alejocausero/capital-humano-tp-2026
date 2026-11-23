@@ -16,7 +16,7 @@ para ingresar al cuestionario). Al recargar la página vuelven los datos origina
 | Preguntas | CU020 – Gestionar preguntas (incluye la baja, CU023) |
 | Nueva pregunta | CU021 – Dar de alta pregunta (incluye Generar con IA, CU033) |
 | Evaluar candidatos | CU025 – Evaluar a candidatos |
-| Cuestionario | CU026 – Completar cuestionario (portal del candidato) |
+| Portal del candidato | CU026 – Completar cuestionario (portal del candidato) |
 | Orden de mérito | CU028 – Emitir orden de mérito |
 
 ## Datos para probar cada flujo
