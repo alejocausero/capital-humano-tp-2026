@@ -17,7 +17,12 @@ En esta etapa inicial se encuentra implementado y versionado en el repositorio:
   - Lógica de negocio implementada en los gestores (`GestorCompetencia`, `GestorPregunta`, `GestorCandidato`, `GestorPuesto`, `GestorEvaluacion` y `GestorOrdenMerito`) para los casos de uso **CU020**, **CU021**, **CU025**, **CU026** y **CU028** (incluyendo generación de claves de 8 caracteres, exportación a Excel `.xls`, armado de cuestionarios por bloques, cálculo de puntajes por factor/competencia y emisión de orden de mérito).
   - Manejo centralizado de excepciones (`NegocioException` y `GlobalExceptionHandler`), configuración **CORS** para clientes locales y documentación interactiva con **Swagger UI**.
 
-> **Pendiente para siguientes etapas:** pruebas unitarias con JUnit 5 y Mockito (mínimo 80% de cobertura en 3 clases de la capa de servicio/gestores), documentación JavaDoc y aplicación frontend en Next.js (`/frontend`).
+- **Frontend (`frontend/`):** aplicación **Next.js + TypeScript** que consume la API REST (despliegue en Node.js, según el diagrama de despliegue).
+  - `src/dto` y `src/model`: tipos TypeScript espejo de los DTO y entidades de catálogo del backend.
+  - `src/services`: `ApiClient` (cliente HTTP único), un servicio por controlador (`CatalogoService`, `PreguntaService`, `EvaluacionService`, `OrdenMeritoService`) y `ServiceFactory`.
+  - `src/components/screens`: pantallas con el nombre de su clase en los diagramas de secuencia (`UI_GestionPreguntas`, `UI_AltaPregunta`, `UI_EvaluarCandidatos`, `UI_SeleccionFuncionEmpresa`, `UI_ListaCandidatosParaEvaluar`, `UI_CuestionarioInstrucciones`, `UI_CuestionarioPreguntas`, `UI_EmitirOrdenMerito`, `UI_ResultadoOrdenMerito`).
+
+> **Pendiente para siguientes etapas:** pruebas unitarias con JUnit 5 y Mockito (mínimo 80% de cobertura en 3 clases de la capa de servicio/gestores) y documentación JavaDoc.
 
 ---
 
@@ -27,6 +32,24 @@ En esta etapa inicial se encuentra implementado y versionado en el repositorio:
 - **Factory / Factory Method (`DAOFactory`):** centraliza la provisión de las instancias DAO a los gestores[cite: 24].
 - **Singleton (`getInstancia()`):** expone una única instancia de cada gestor en coordinación con el contenedor de Spring.
 - **DTO (Data Transfer Object):** aísla las entidades del modelo de dominio frente a los contratos de entrada y salida de la API REST.
+
+En el frontend se aplican los mismos patrones:
+
+- **DTO:** las pantallas trabajan con los tipos de `frontend/src/dto`, iguales a los DTO que devuelve la API.
+- **Singleton (`getInstancia()`):** `ApiClient` y cada servicio tienen una única instancia.
+- **Factory (`ServiceFactory`):** las pantallas obtienen los servicios desde la fábrica, igual que los gestores obtienen los DAO desde `DAOFactory`.
+
+---
+
+## Inicio rápido
+
+Requisitos: Java 21+, Node.js 20+ y PostgreSQL en `localhost:5432` con usuario `postgres` / clave `postgres`. Desde la raíz del repo:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\iniciar-entorno.ps1
+```
+
+El script verifica los requisitos (si falta algo, lo avisa por consola), crea la base `capital_humano` con los datos de prueba si no existe, levanta la API en otra ventana (http://localhost:8080/api) y el frontend (http://localhost:3000), y abre el navegador. Con `-ResetDb` vuelve a cargar los datos de prueba. Los datos para probar cada flujo están en `docs/prototipo/README.md`.
 
 ---
 

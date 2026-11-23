@@ -1,7 +1,7 @@
 # Prototipo de interfaces — Capit@l Humano
 
-> **Versión conectada:** las pantallas reales están en `api/src/main/resources/static/index.html` y las sirve la API.
-> Con el sistema levantado (`scripts/iniciar-entorno.ps1`) se abren en **http://localhost:8080** y trabajan contra la base de datos.
+> **Versión conectada:** las pantallas reales son el frontend Next.js de la carpeta `frontend/`.
+> Con el sistema levantado (`scripts/iniciar-entorno.ps1`) se abren en **http://localhost:3000** y trabajan contra la API y la base de datos.
 > Los datos para probar de más abajo valen para las dos versiones.
 
 `interfaces.html` es la versión offline de las mismas pantallas. Se abre con doble clic en cualquier navegador

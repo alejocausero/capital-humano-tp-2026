@@ -1,0 +1,11 @@
+export type { ItemRespuestaDTO } from './ItemRespuestaDTO';
+export type { PreguntaDTO } from './PreguntaDTO';
+export type { CaracteristicaPuestoDTO } from './CaracteristicaPuestoDTO';
+export type { PuestoDTO } from './PuestoDTO';
+export type { CandidatoGestionDTO } from './CandidatoGestionDTO';
+export type { PreguntaCuestionarioDTO } from './PreguntaCuestionarioDTO';
+export type { CandidatoCuestionarioDTO } from './CandidatoCuestionarioDTO';
+export type { EvaluacionDTO } from './EvaluacionDTO';
+export type { OrdenMeritoItemDTO } from './OrdenMeritoItemDTO';
+export type { OrdenMeritoDTO } from './OrdenMeritoDTO';
+export type { MensajeDTO } from './MensajeDTO';

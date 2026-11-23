@@ -3,10 +3,11 @@
 #
 # El script no instala nada: verifica los requisitos y, si falta algo, avisa por consola que hacer.
 #   - Si el sistema ya esta corriendo en esta PC, avisa y abre el navegador.
-#   - Requiere Java 21 o superior y PostgreSQL escuchando en localhost:5432 con usuario postgres / clave postgres
-#     (los datos de api/src/main/resources/application.properties).
+#   - Requiere Java 21 o superior, Node.js 20 o superior y PostgreSQL escuchando en localhost:5432
+#     con usuario postgres / clave postgres (los datos de api/src/main/resources/application.properties).
 #   - Si la base capital_humano no existe, la crea y carga db\esquema_capital.sql y db\seed_datos.sql.
-#   - Arranca la API, que sirve las pantallas en http://localhost:8080, y abre el navegador.
+#   - Arranca la API REST (Spring Boot, http://localhost:8080/api) en otra ventana y el frontend
+#     (Next.js, http://localhost:3000) en esta, y abre el navegador.
 #
 # Uso (desde la raiz del repo):
 #   powershell -ExecutionPolicy Bypass -File scripts\iniciar-entorno.ps1            # levanta el sistema
@@ -18,7 +19,8 @@ param(
 
 $ProgressPreference = 'SilentlyContinue'
 $repo   = Split-Path -Parent $PSScriptRoot
-$appUrl = 'http://localhost:8080'
+$apiUrl = 'http://localhost:8080'
+$appUrl = 'http://localhost:3000'
 
 function Write-Paso($t)  { Write-Host "`n>> $t" -ForegroundColor Cyan }
 function Write-Ok($t)    { Write-Host "   OK  $t" -ForegroundColor Green }
@@ -30,16 +32,21 @@ function Stop-ConAviso($titulo, $pasos) {
 }
 function Test-Puerto($p) { [bool](Get-NetTCPConnection -LocalPort $p -State Listen -ErrorAction SilentlyContinue) }
 
+function Test-Api { try { return (Invoke-WebRequest -UseBasicParsing -TimeoutSec 3 "$apiUrl/api/catalogos/empresas").StatusCode -eq 200 } catch { return $false } }
+
 # 0. Ya esta corriendo en esta PC?
+$apiCorriendo = $false
 if (Test-Puerto 8080) {
-    $esNuestra = $false
-    try { $esNuestra = (Invoke-WebRequest -UseBasicParsing -TimeoutSec 5 "$appUrl/api/catalogos/empresas").StatusCode -eq 200 } catch {}
-    if ($esNuestra) {
+    if (-not (Test-Api)) { Stop-ConAviso 'El puerto 8080 esta ocupado por otro programa.' @('Cerrar ese programa y volver a ejecutar este script.') }
+    $apiCorriendo = $true
+}
+if (Test-Puerto 3000) {
+    if ($apiCorriendo) {
         Write-Host "El sistema ya esta corriendo en esta PC. Abriendo $appUrl ..." -ForegroundColor Green
         Start-Process $appUrl
         exit 0
     }
-    Stop-ConAviso 'El puerto 8080 esta ocupado por otro programa.' @('Cerrar ese programa y volver a ejecutar este script.')
+    Stop-ConAviso 'El puerto 3000 (frontend) esta ocupado por otro programa.' @('Cerrar ese programa y volver a ejecutar este script.')
 }
 
 # 1. Java 21 o superior
@@ -55,6 +62,20 @@ if ($verMayor -lt 21) {
     Stop-ConAviso "Se encontro $verTxt y el proyecto necesita Java 21 o superior." @('Instalar Java 21 o superior: https://adoptium.net')
 }
 Write-Ok $verTxt
+
+# 1b. Node.js 20 o superior (frontend Next.js)
+Write-Paso 'Verificando Node.js'
+$nodeVer = ''
+if (Get-Command node -ErrorAction SilentlyContinue) { $nodeVer = (cmd /c 'node --version 2>&1' | Select-Object -First 1) }
+if (-not $nodeVer) {
+    Stop-ConAviso 'No se encontro Node.js (necesario para el frontend).' @('Instalar Node.js 20 o superior (version LTS): https://nodejs.org', 'Despues cerrar y volver a abrir la consola y ejecutar este script.')
+}
+$nodeMayor = 0
+if ($nodeVer -match 'v(\d+)') { $nodeMayor = [int]$Matches[1] }
+if ($nodeMayor -lt 20) {
+    Stop-ConAviso "Se encontro Node.js $nodeVer y el frontend necesita la version 20 o superior." @('Instalar Node.js LTS: https://nodejs.org')
+}
+Write-Ok "Node.js $nodeVer"
 
 # 2. PostgreSQL en localhost:5432
 Write-Paso 'Verificando PostgreSQL'
@@ -92,7 +113,12 @@ Write-Paso 'Verificando la base capital_humano'
 $env:PGPASSWORD = 'postgres'
 $env:PGCLIENTENCODING = 'UTF8'
 $psql = Join-Path $pgBin 'psql.exe'
-$existe = & $psql -h localhost -U postgres -tAc "SELECT 1 FROM pg_database WHERE datname = 'capital_humano'" 2>$null
+# Recien iniciado (o despues de un apagado brusco) PostgreSQL puede tardar unos segundos en aceptar conexiones.
+for ($i = 0; $i -lt 30; $i++) {
+    $existe = & $psql -h localhost -U postgres -tAc "SELECT 1 FROM pg_database WHERE datname = 'capital_humano'" 2>$null
+    if ($LASTEXITCODE -eq 0) { break }
+    Start-Sleep -Seconds 1
+}
 if ($LASTEXITCODE -ne 0) {
     Stop-ConAviso 'No se pudo conectar a PostgreSQL con usuario postgres / clave postgres.' @(
         'Revisar la clave del usuario postgres o ajustarla en api\src\main\resources\application.properties.')
@@ -111,11 +137,31 @@ if ($ResetDb) {
     Write-Ok 'La base ya existe (para recargar los datos de prueba usar -ResetDb)'
 }
 
-# 4. API + pantallas. Cuando responda, se abre el navegador.
-Write-Paso 'Iniciando el sistema'
-Write-Host '   La primera vez Maven descarga dependencias y puede tardar unos minutos.'
-Write-Host "   Cuando este listo se abre $appUrl. Para detenerlo: Ctrl+C en esta ventana."
-$abrir = "for (`$i = 0; `$i -lt 600; `$i++) { try { Invoke-WebRequest -UseBasicParsing -TimeoutSec 2 '$appUrl/api/catalogos/empresas' | Out-Null; Start-Process '$appUrl'; break } catch { Start-Sleep -Seconds 1 } }"
+# 4. API REST (Spring Boot) en otra ventana
+if ($apiCorriendo) {
+    Write-Paso 'La API ya esta corriendo en esta PC'
+} else {
+    Write-Paso 'Iniciando la API en otra ventana (http://localhost:8080/api)'
+    Write-Host '   La primera vez Maven descarga dependencias y puede tardar unos minutos.'
+    $api = Join-Path $repo 'api'
+    Start-Process powershell -WorkingDirectory $api -ArgumentList @('-NoProfile', '-NoExit', '-Command', "`$host.UI.RawUI.WindowTitle = 'Capital Humano - API'; .\mvnw.cmd -q spring-boot:run")
+    for ($i = 0; $i -lt 300 -and -not (Test-Api); $i++) { Start-Sleep -Seconds 1 }
+    if (-not (Test-Api)) { Stop-ConAviso 'La API no respondio.' @('Revisar los mensajes de la ventana "Capital Humano - API".') }
+}
+Write-Ok 'API lista'
+
+# 5. Frontend (Next.js) en esta ventana. Cuando responda, se abre el navegador.
+$front = Join-Path $repo 'frontend'
+if (-not (Test-Path (Join-Path $front 'node_modules'))) {
+    Write-Paso 'Instalando las dependencias del frontend (solo la primera vez)'
+    Push-Location $front
+    try { cmd /c 'npm install --no-fund --no-audit' } finally { Pop-Location }
+    if ($LASTEXITCODE -ne 0) { Stop-ConAviso 'No se pudieron instalar las dependencias del frontend.' @('Ejecutar "npm install" dentro de la carpeta frontend y revisar el error.') }
+}
+Write-Paso "Iniciando el frontend ($appUrl)"
+Write-Host "   Cuando este listo se abre el navegador. Para detenerlo: Ctrl+C en esta ventana y cerrar la ventana de la API."
+$abrir = "for (`$i = 0; `$i -lt 300; `$i++) { try { Invoke-WebRequest -UseBasicParsing -TimeoutSec 2 '$appUrl' | Out-Null; Start-Process '$appUrl'; break } catch { Start-Sleep -Seconds 1 } }"
 Start-Process powershell -ArgumentList @('-NoProfile', '-WindowStyle', 'Hidden', '-Command', $abrir) -WindowStyle Hidden
-Push-Location (Join-Path $repo 'api')
-try { .\mvnw.cmd -q spring-boot:run } finally { Pop-Location }
+$env:NEXT_TELEMETRY_DISABLED = '1'
+Push-Location $front
+try { cmd /c 'npm run dev' } finally { Pop-Location }
