@@ -304,10 +304,15 @@ public class GestorOrdenMerito {
     }
 
     private void agruparRestoPorEstado(List<Evaluacion> resto) {
-        resto.sort(Comparator.comparing((Evaluacion ev) -> {
+        resto.sort(ordenDelResto());
+    }
+
+    /** Criterio del resto de los candidatos: agrupados por estado y, dentro de cada estado, por apellido. */
+    private static Comparator<Evaluacion> ordenDelResto() {
+        return Comparator.comparing((Evaluacion ev) -> {
             String estado = ev.getCuestionario() != null ? ev.getCuestionario().getEstado() : ev.getEstado();
             return estado != null ? estado : "";
-        }).thenComparing(ev -> ev.getCandidato() != null ? ev.getCandidato().getApellido() : ""));
+        }).thenComparing(ev -> ev.getCandidato() != null ? ev.getCandidato().getApellido() : "");
     }
 
     private OrdenMerito crearOrdenMerito(Puesto puesto,
@@ -362,11 +367,15 @@ public class GestorOrdenMerito {
         orden.getCandidatosAprobados().forEach(r -> idsYaListados.add(r.getEvaluacion().getIdEvaluacion()));
         orden.getCandidatosNoAlcanzaron().forEach(r -> idsYaListados.add(r.getEvaluacion().getIdEvaluacion()));
 
+        List<Evaluacion> resto = new ArrayList<>();
         for (Evaluacion ev : orden.getEvaluacionesIncluidas()) {
             if (!idsYaListados.contains(ev.getIdEvaluacion())) {
-                OrdenMeritoItemDTO item = construirItemDTO(ev, null, null);
-                dto.getRestoPorEstado().add(item);
+                resto.add(ev);
             }
+        }
+        resto.sort(ordenDelResto());
+        for (Evaluacion ev : resto) {
+            dto.getRestoPorEstado().add(construirItemDTO(ev, null, null));
         }
         return dto;
     }
