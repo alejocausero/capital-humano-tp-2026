@@ -67,12 +67,7 @@ export function UI_GestionPreguntas() {
 
   const modificar = () => {
     if (!seleccionada) return setErrSeleccion('Debe seleccionar una pregunta.');
-    abrirModal({
-      tono: 'info',
-      titulo: 'Modificar pregunta',
-      cuerpo: <p style={{ margin: 0 }}>La modificación de la pregunta <b>{seleccionada.nombre}</b> no está disponible en esta versión.</p>,
-      botones: [{ label: 'Aceptar', primario: true, onClick: cerrarModal }],
-    });
+    router.push(`/preguntas/${seleccionada.idPregunta}`); // Invoca el CU022.
   };
 
   const eliminar = () => {

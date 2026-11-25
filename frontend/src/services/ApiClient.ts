@@ -32,6 +32,10 @@ export class ApiClient {
     return this.enviar<T>('POST', ruta + this.query(params), cuerpo, encabezados);
   }
 
+  put<T>(ruta: string, cuerpo?: unknown): Promise<T> {
+    return this.enviar<T>('PUT', ruta, cuerpo);
+  }
+
   delete<T>(ruta: string): Promise<T> {
     return this.enviar<T>('DELETE', ruta);
   }
