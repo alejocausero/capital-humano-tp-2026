@@ -77,14 +77,13 @@ export function UI_GestionPreguntas() {
       titulo: 'Eliminar pregunta',
       cuerpo: (
         <>
-          <p style={{ margin: 0 }}>¿Desea eliminar la pregunta <b>{seleccionada.nombre}</b>?</p>
-          <p style={{ margin: 0, color: 'var(--muted)' }}>Dejará de estar disponible para nuevos cuestionarios.</p>
+          <p style={{ margin: 0 }}>Los datos de la pregunta <b>{seleccionada.nombre}</b> serán eliminados del sistema.</p>
         </>
       ),
       botones: [
-        { label: 'Cancelar', onClick: cerrarModal },
+        { label: 'CANCELAR', onClick: cerrarModal },
         {
-          label: 'Eliminar',
+          label: 'ELIMINAR',
           primario: true,
           onClick: async () => {
             cerrarModal();
@@ -92,7 +91,7 @@ export function UI_GestionPreguntas() {
               const r = await preguntas.bajaPregunta(seleccionada.idPregunta);
               setResultados((prev) => prev?.filter((p) => p.idPregunta !== seleccionada.idPregunta) ?? null);
               setSeleccion(null);
-              setMsg({ t: 'ok', m: r?.mensaje || 'La pregunta ha sido eliminada del sistema.' });
+              setMsg({ t: 'ok', m: r?.mensaje || `Los datos de la pregunta ${seleccionada.nombre} han sido eliminados del sistema.` });
             } catch (ex) {
               setMsg(aMensaje(ex));
             }

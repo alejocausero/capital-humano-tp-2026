@@ -3,6 +3,7 @@ package ar.edu.utn.frsf.capitalhumano.controller;
 import ar.edu.utn.frsf.capitalhumano.dto.MensajeDTO;
 import ar.edu.utn.frsf.capitalhumano.dto.PreguntaDTO;
 import ar.edu.utn.frsf.capitalhumano.gestor.GestorPregunta;
+import ar.edu.utn.frsf.capitalhumano.model.Pregunta;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.HttpStatus;
@@ -135,7 +136,8 @@ public class PreguntaController {
     public ResponseEntity<MensajeDTO> eliminarPregunta(@PathVariable int id) {
         // Provisorio hasta implementar el CU001: no hay usuario autenticado, se registra el perfil.
         // Con el CU001, el usuario sale de la sesion del consultor.
-        gestorPregunta.bajaPregunta(id, USUARIO_SIN_AUTENTICACION);
-        return ResponseEntity.ok(new MensajeDTO(HttpStatus.OK.value(), true, "La pregunta ha sido eliminada del sistema."));
+        Pregunta eliminada = gestorPregunta.bajaPregunta(id, USUARIO_SIN_AUTENTICACION);
+        return ResponseEntity.ok(new MensajeDTO(HttpStatus.OK.value(), true,
+                "Los datos de la pregunta " + eliminada.getNombre() + " han sido eliminados del sistema."));
     }
 }
