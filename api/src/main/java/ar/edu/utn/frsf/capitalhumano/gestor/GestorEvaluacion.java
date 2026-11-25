@@ -526,6 +526,14 @@ public class GestorEvaluacion {
             throw new NegocioException("Se agoto el tiempo limite durante la resolucion. El cuestionario quedo Incompleto.");
         }
 
+        // Solo se acepta el bloque pendiente: un bloque confirmado no se puede volver a responder
+        // ni se puede saltear un bloque (descripcion del problema y paso 4 del CU026).
+        int bloquePendiente = calcularBloquePendiente(cuest);
+        if (hayPreguntasSinResponder(cuest).isEmpty() || bloque != bloquePendiente) {
+            throw new NegocioException("El bloque " + bloque + " no es el bloque pendiente del cuestionario (bloque pendiente: "
+                    + bloquePendiente + "). Las respuestas de un bloque confirmado no se pueden modificar.");
+        }
+
         List<Pregunta> preguntasDelBloque = cuest.getPreguntas().stream()
                 .filter(p -> cuest.getBloquePorPregunta().getOrDefault(p.getIdPregunta(), 1) == bloque)
                 .collect(Collectors.toList());
@@ -539,16 +547,17 @@ public class GestorEvaluacion {
             }
         }
 
+        // Flujo 6.A: se informa que preguntas faltan, con la letra que tienen en pantalla dentro del bloque (A, B, C...).
         List<String> faltantes = new ArrayList<>();
-        for (Pregunta p : preguntasDelBloque) {
-            if (!ordenPorPregunta.containsKey(p.getIdPregunta())) {
-                faltantes.add(p.getTextoPregunta());
+        for (int i = 0; i < preguntasDelBloque.size(); i++) {
+            if (!ordenPorPregunta.containsKey(preguntasDelBloque.get(i).getIdPregunta())) {
+                faltantes.add(String.valueOf((char) ('A' + i % 26)));
             }
         }
         if (!faltantes.isEmpty()) {
             throw new NegocioException(
                     "Debe responder todas las preguntas del bloque antes de continuar. Preguntas sin responder: "
-                            + faltantes.size());
+                            + String.join(", ", faltantes) + ".");
         }
 
         List<RespuestaCompletada> nuevasRespuestas = new ArrayList<>();
@@ -568,6 +577,10 @@ public class GestorEvaluacion {
             return construirCuestionarioDTO(ev, bloque + 1);
         }
 
+        // Control final: el cuestionario solo pasa a Completo si todas sus preguntas tienen respuesta.
+        if (!hayPreguntasSinResponder(cuest).isEmpty()) {
+            throw new NegocioException("El cuestionario tiene preguntas sin responder y no puede finalizarse.");
+        }
         finalizarEvaluacion(ev);
         CandidatoCuestionarioDTO finalizado = construirCuestionarioDTO(ev, totalBloques);
         finalizado.setPreguntas(List.of());

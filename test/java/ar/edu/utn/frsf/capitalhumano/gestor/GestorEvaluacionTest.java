@@ -625,9 +625,55 @@ class GestorEvaluacionTest {
             incompletas.add(sinOpcion);
 
             NegocioException ex = assertThrows(NegocioException.class, () -> gestor.responderBloque(1, 1, incompletas));
-            assertTrue(ex.getMessage().endsWith("1"));
+            assertTrue(ex.getMessage().endsWith("Preguntas sin responder: C."), ex.getMessage());
             assertTrue(ev.getCuestionario().getRespuestas().isEmpty());
             assertThrows(NegocioException.class, () -> gestor.responderBloque(1, 1, null));
+        }
+
+        @Test
+        @DisplayName("informa todas las preguntas que faltan responder, con su letra en el bloque")
+        void variasSinResponder() {
+            enProceso(1, 3);
+            NegocioException ex = assertThrows(NegocioException.class, () -> gestor.responderBloque(1, 1, respuestas(2)));
+            assertTrue(ex.getMessage().endsWith("Preguntas sin responder: A, C."), ex.getMessage());
+        }
+
+        @Test
+        @DisplayName("no permite saltear bloques ni completar el cuestionario desde el ultimo bloque")
+        void noSalteaBloques() {
+            Evaluacion ev = enProceso(1, 6);
+
+            NegocioException ex = assertThrows(NegocioException.class, () -> gestor.responderBloque(1, 2, respuestas(4, 5, 6)));
+            assertTrue(ex.getMessage().contains("bloque pendiente: 1"), ex.getMessage());
+            assertTrue(ev.getCuestionario().getRespuestas().isEmpty());
+            assertEquals("En Proceso", ev.getCuestionario().getEstado());
+            verify(resultadoDAO, never()).guardar(any());
+            verify(cuestionarioDAO, never()).actualizar(any());
+        }
+
+        @Test
+        @DisplayName("no permite volver a responder un bloque ya confirmado")
+        void noReescribeBloques() {
+            Evaluacion ev = enProceso(1, 6);
+            gestor.responderBloque(1, 1, respuestas(1, 2, 3));
+
+            List<ItemRespuestaDTO> cambiadas = respuestas(1, 2, 3);
+            cambiadas.forEach(r -> r.setOrden(2));
+            assertThrows(NegocioException.class, () -> gestor.responderBloque(1, 1, cambiadas));
+
+            assertTrue(ev.getCuestionario().getRespuestas().stream()
+                    .allMatch(r -> r.getItemSeleccionado().getOrden() == 1), "las respuestas del bloque 1 no cambian");
+        }
+
+        @Test
+        @DisplayName("con todas las preguntas respondidas no acepta mas bloques")
+        void todoRespondido() {
+            Evaluacion ev = enProceso(1, 3);
+            for (Pregunta p : ev.getCuestionario().getPreguntas()) {
+                ev.getCuestionario().agregarRespuesta(new RespuestaCompletada(p, p.getOpcionDeRespuesta().getItems().get(0)));
+            }
+            assertThrows(NegocioException.class, () -> gestor.responderBloque(1, 1, respuestas(1, 2, 3)));
+            verify(resultadoDAO, never()).guardar(any());
         }
 
         @Test

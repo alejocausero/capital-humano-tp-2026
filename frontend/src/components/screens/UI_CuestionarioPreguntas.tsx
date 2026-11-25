@@ -27,6 +27,7 @@ export function UI_CuestionarioPreguntas({ cuestionario: c, aviso, onBloque, onF
   const [faltan, setFaltan] = useState<number[]>([]);
   const [msg, setMsg] = useState<Mensaje | null>(aviso);
   const [ocupado, setOcupado] = useState(false);
+  const base = c.preguntas.length ? c.preguntas[0].ordenPregunta - 1 : 0;
   const limite = useRef(Date.now() + c.tiempoRestanteSegundos * 1000);
   const [restante, setRestante] = useState(c.tiempoRestanteSegundos * 1000);
   const agotando = useRef(false);
@@ -43,7 +44,11 @@ export function UI_CuestionarioPreguntas({ cuestionario: c, aviso, onBloque, onF
     const sinResponder = porTiempo ? [] : c.preguntas.map((p) => p.idPregunta).filter((id) => !respuestas[id]);
     setFaltan(sinResponder);
     if (sinResponder.length) {
-      setMsg({ t: 'err', m: `Debe responder todas las preguntas del bloque antes de continuar (${sinResponder.length} sin responder).` });
+      // Flujo 6.A: se indica qué preguntas faltan, con la letra que tienen en pantalla.
+      const letras = c.preguntas
+        .map((p, i) => (sinResponder.includes(p.idPregunta) ? LETRAS[(i + base) % 26] : null))
+        .filter((l): l is string => l !== null);
+      setMsg({ t: 'err', m: `Debe responder todas las preguntas del bloque antes de continuar. Preguntas sin responder: ${letras.join(', ')}.` });
       return;
     }
     setOcupado(true);
@@ -59,7 +64,7 @@ export function UI_CuestionarioPreguntas({ cuestionario: c, aviso, onBloque, onF
     } finally {
       setOcupado(false);
     }
-  }, [c, respuestas, evaluaciones, onBloque, onFinalizado]);
+  }, [c, base, respuestas, evaluaciones, onBloque, onFinalizado]);
 
   // Reloj: al agotarse el tiempo se envía el bloque y el servidor deja el cuestionario Incompleto.
   useEffect(() => {
@@ -81,7 +86,6 @@ export function UI_CuestionarioPreguntas({ cuestionario: c, aviso, onBloque, onF
     ],
   });
 
-  const base = c.preguntas.length ? c.preguntas[0].ordenPregunta - 1 : 0;
   const avance = ((c.bloqueActual - 1) / c.totalBloques) * 100;
   const ultimo = c.bloqueActual === c.totalBloques;
   const reloj = (
