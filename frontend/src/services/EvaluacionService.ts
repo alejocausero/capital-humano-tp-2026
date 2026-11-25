@@ -4,6 +4,8 @@ import { ApiClient } from './ApiClient';
 /** Servicio de evaluaciones y cuestionarios (consume EvaluacionController: /api/evaluaciones). Singleton. CU025 y CU026. */
 export class EvaluacionService {
   private static instancia: EvaluacionService | null = null;
+  /** Token de sesión del candidato autenticado (CU026). Se envía en cada pedido sobre su cuestionario. */
+  private tokenSesion: string | null = null;
 
   private constructor(private readonly api: ApiClient) {}
 
@@ -32,15 +34,28 @@ export class EvaluacionService {
 
   /* ---------- CU026: Completar cuestionario ---------- */
 
-  autenticarCandidato(tipoDocumento: string, nroDocumento: string, clave: string): Promise<CandidatoCuestionarioDTO> {
-    return this.api.post<CandidatoCuestionarioDTO>('/evaluaciones/cuestionario/autenticar', { tipoDocumento, nroDocumento, clave });
+  async autenticarCandidato(tipoDocumento: string, nroDocumento: string, clave: string): Promise<CandidatoCuestionarioDTO> {
+    const dto = await this.api.post<CandidatoCuestionarioDTO>('/evaluaciones/cuestionario/autenticar', { tipoDocumento, nroDocumento, clave });
+    this.tokenSesion = dto.tokenSesion ?? null;
+    return dto;
   }
 
   aceptarInstrucciones(idEvaluacion: number): Promise<CandidatoCuestionarioDTO> {
-    return this.api.post<CandidatoCuestionarioDTO>(`/evaluaciones/${idEvaluacion}/cuestionario/aceptar-instrucciones`);
+    return this.api.post<CandidatoCuestionarioDTO>(`/evaluaciones/${idEvaluacion}/cuestionario/aceptar-instrucciones`,
+      undefined, undefined, this.encabezadoSesion());
   }
 
   responderBloque(idEvaluacion: number, bloque: number, respuestas: ItemRespuestaDTO[]): Promise<CandidatoCuestionarioDTO> {
-    return this.api.post<CandidatoCuestionarioDTO>(`/evaluaciones/${idEvaluacion}/cuestionario/responder-bloque`, { bloque, respuestas });
+    return this.api.post<CandidatoCuestionarioDTO>(`/evaluaciones/${idEvaluacion}/cuestionario/responder-bloque`,
+      { bloque, respuestas }, undefined, this.encabezadoSesion());
+  }
+
+  /** Olvida la sesión del candidato (al salir del cuestionario). */
+  cerrarSesionCandidato(): void {
+    this.tokenSesion = null;
+  }
+
+  private encabezadoSesion(): Record<string, string> {
+    return this.tokenSesion ? { 'X-Token-Cuestionario': this.tokenSesion } : {};
   }
 }

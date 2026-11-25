@@ -6,6 +6,7 @@ import ar.edu.utn.frsf.capitalhumano.dto.CandidatoGestionDTO;
 import ar.edu.utn.frsf.capitalhumano.dto.ItemRespuestaDTO;
 import ar.edu.utn.frsf.capitalhumano.dto.PreguntaCuestionarioDTO;
 import ar.edu.utn.frsf.capitalhumano.dto.PreguntaDTO;
+import ar.edu.utn.frsf.capitalhumano.exception.AccesoDenegadoException;
 import ar.edu.utn.frsf.capitalhumano.exception.NegocioException;
 import ar.edu.utn.frsf.capitalhumano.model.Candidato;
 import ar.edu.utn.frsf.capitalhumano.model.Competencia;
@@ -29,16 +30,21 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -371,7 +377,35 @@ public class GestorEvaluacion {
             throw new NegocioException("Los datos ingresados no son validos o no existe un cuestionario para el Candidato.");
         }
 
-        return prepararIngresoCuestionario(evalVigente.getIdEvaluacion());
+        CandidatoCuestionarioDTO dto = prepararIngresoCuestionario(evalVigente.getIdEvaluacion());
+
+        // Se emite un token de sesion: los pedidos siguientes sobre el cuestionario lo tienen que presentar.
+        String token = generarTokenSesion();
+        daoFactory.getCuestionarioDAO().actualizarTokenSesion(evalVigente.getCuestionario().getIdCuestionario(),
+                hashToken(token));
+        dto.setTokenSesion(token);
+        return dto;
+    }
+
+    /**
+     * Verifica que el pedido sobre el cuestionario venga del candidato que se autentico (CU026):
+     * el token recibido tiene que coincidir con el de la ultima autenticacion de ese cuestionario.
+     * Sin esta verificacion, cualquiera podria responder el cuestionario de otro candidato
+     * conociendo solo el identificador de la evaluacion.
+     *
+     * @param idEvaluacion identificador de la evaluacion sobre la que se opera
+     * @param token token de sesion recibido en el encabezado {@code X-Token-Cuestionario}
+     * @exception AccesoDenegadoException si el token falta o no corresponde al cuestionario
+     */
+    public void validarSesionCandidato(int idEvaluacion, String token) {
+        Evaluacion ev = daoFactory.getEvaluacionDAO().buscarPorId(idEvaluacion);
+        String hashGuardado = ev != null && ev.getCuestionario() != null ? ev.getCuestionario().getHashTokenSesion() : null;
+        if (token == null || token.isBlank() || hashGuardado == null
+                || !MessageDigest.isEqual(hashToken(token.trim()).getBytes(StandardCharsets.US_ASCII),
+                hashGuardado.getBytes(StandardCharsets.US_ASCII))) {
+            throw new AccesoDenegadoException(
+                    "La sesion del cuestionario no es valida o expiro. Vuelva a ingresar con su documento y clave.");
+        }
     }
 
     /**
@@ -782,6 +816,27 @@ public class GestorEvaluacion {
      *
      * @return clave aleatoria de 8 caracteres con letras y digitos
      */
+    private String generarTokenSesion() {
+        byte[] bytes = new byte[32];
+        RANDOM.nextBytes(bytes);
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+    }
+
+    /**
+     * Calcula el hash SHA-256 (hexadecimal) de un token de sesion. En la base solo se guarda el hash.
+     *
+     * @param token token de sesion en claro
+     * @return hash hexadecimal de 64 caracteres
+     */
+    static String hashToken(String token) {
+        try {
+            byte[] hash = MessageDigest.getInstance("SHA-256").digest(token.getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(hash);
+        } catch (NoSuchAlgorithmException ex) {
+            throw new IllegalStateException("SHA-256 no disponible en la JVM", ex);
+        }
+    }
+
     String generarClaveAleatoria() {
         List<Character> caracteres = new ArrayList<>(LONGITUD_CLAVE);
         caracteres.add(LETRAS_CLAVE.charAt(RANDOM.nextInt(LETRAS_CLAVE.length())));

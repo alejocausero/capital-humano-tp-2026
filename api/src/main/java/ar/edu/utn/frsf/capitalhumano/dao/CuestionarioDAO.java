@@ -48,4 +48,13 @@ public interface CuestionarioDAO {
      * @param c instancia de {@link Cuestionario} a actualizar
      */
     void actualizar(Cuestionario c);
+
+    /**
+     * Registra el hash del token de sesion emitido al autenticar al candidato (CU026).
+     * Reemplaza al anterior, de modo que solo la ultima sesion abierta puede responder.
+     *
+     * @param idCuestionario identificador del cuestionario
+     * @param hashTokenSesion hash SHA-256 (hexadecimal) del token de sesion
+     */
+    void actualizarTokenSesion(int idCuestionario, String hashTokenSesion);
 }

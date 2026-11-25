@@ -36,6 +36,7 @@ export function UI_CompletarCuestionario() {
   const terminar = (m: Mensaje) => { setFin(m); setFase('fin'); };
 
   const salir = () => {
+    evaluaciones.cerrarSesionCandidato();
     setFase('login'); setNroDoc(''); setClave(''); setCuestionario(null); setMsg(null); setFin(null);
   };
 

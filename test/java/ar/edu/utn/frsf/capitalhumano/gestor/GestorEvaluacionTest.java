@@ -9,6 +9,7 @@ import ar.edu.utn.frsf.capitalhumano.dao.ResultadoEvaluacionDAO;
 import ar.edu.utn.frsf.capitalhumano.dto.CandidatoCuestionarioDTO;
 import ar.edu.utn.frsf.capitalhumano.dto.CandidatoGestionDTO;
 import ar.edu.utn.frsf.capitalhumano.dto.ItemRespuestaDTO;
+import ar.edu.utn.frsf.capitalhumano.exception.AccesoDenegadoException;
 import ar.edu.utn.frsf.capitalhumano.exception.NegocioException;
 import ar.edu.utn.frsf.capitalhumano.model.Candidato;
 import ar.edu.utn.frsf.capitalhumano.model.Competencia;
@@ -497,6 +498,41 @@ class GestorEvaluacionTest {
             assertThrows(NegocioException.class, () -> gestor.prepararIngresoCuestionario(2));
             when(evaluacionDAO.buscarPorId(3)).thenReturn(null);
             assertThrows(NegocioException.class, () -> gestor.prepararIngresoCuestionario(3));
+        }
+
+        @Test
+        @DisplayName("al autenticar emite un token de sesion y guarda solo su hash")
+        void emiteTokenDeSesion() {
+            Evaluacion ev = evaluacion(1, "Activo");
+            when(candidatoDAO.buscarPorDocumento("DNI", "34555666")).thenReturn(perez);
+            when(evaluacionDAO.buscarPorCandidato(perez)).thenReturn(List.of(ev));
+
+            CandidatoCuestionarioDTO dto = gestor.autenticarCandidato("DNI", "34555666", "ABCD1234");
+
+            assertNotNull(dto.getTokenSesion());
+            assertTrue(dto.getTokenSesion().length() >= 40, "token con al menos 256 bits de azar");
+            ArgumentCaptor<String> hash = ArgumentCaptor.forClass(String.class);
+            verify(cuestionarioDAO).actualizarTokenSesion(eq(10), hash.capture());
+            assertEquals(GestorEvaluacion.hashToken(dto.getTokenSesion()), hash.getValue());
+            assertNotEquals(dto.getTokenSesion(), hash.getValue(), "en la base no se guarda el token en claro");
+        }
+
+        @Test
+        @DisplayName("solo el token de la ultima autenticacion permite operar sobre el cuestionario")
+        void validaTokenDeSesion() {
+            Evaluacion ev = evaluacion(1, "En Proceso");
+            ev.getCuestionario().setHashTokenSesion(GestorEvaluacion.hashToken("token-valido"));
+
+            assertDoesNotThrow(() -> gestor.validarSesionCandidato(1, "token-valido"));
+            assertThrows(AccesoDenegadoException.class, () -> gestor.validarSesionCandidato(1, "otro-token"));
+            assertThrows(AccesoDenegadoException.class, () -> gestor.validarSesionCandidato(1, null));
+            assertThrows(AccesoDenegadoException.class, () -> gestor.validarSesionCandidato(1, " "));
+            assertThrows(AccesoDenegadoException.class, () -> gestor.validarSesionCandidato(2, "token-valido"),
+                    "el token de una evaluacion no sirve para otra");
+
+            ev.getCuestionario().setHashTokenSesion(null);
+            assertThrows(AccesoDenegadoException.class, () -> gestor.validarSesionCandidato(1, "token-valido"),
+                    "sin autenticacion previa no hay sesion");
         }
 
         @Test

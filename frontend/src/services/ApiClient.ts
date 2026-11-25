@@ -2,6 +2,7 @@ import type { MensajeDTO } from '@/dto';
 import { NegocioError } from './NegocioError';
 
 type Params = Record<string, string | number | undefined | null>;
+type Encabezados = Record<string, string>;
 
 /**
  * Cliente HTTP unico de la aplicacion (patron Singleton, como los gestores del backend con getInstancia()).
@@ -23,12 +24,12 @@ export class ApiClient {
     return ApiClient.instancia;
   }
 
-  get<T>(ruta: string, params?: Params): Promise<T> {
-    return this.enviar<T>('GET', ruta + this.query(params));
+  get<T>(ruta: string, params?: Params, encabezados?: Encabezados): Promise<T> {
+    return this.enviar<T>('GET', ruta + this.query(params), undefined, encabezados);
   }
 
-  post<T>(ruta: string, cuerpo?: unknown, params?: Params): Promise<T> {
-    return this.enviar<T>('POST', ruta + this.query(params), cuerpo);
+  post<T>(ruta: string, cuerpo?: unknown, params?: Params, encabezados?: Encabezados): Promise<T> {
+    return this.enviar<T>('POST', ruta + this.query(params), cuerpo, encabezados);
   }
 
   delete<T>(ruta: string): Promise<T> {
@@ -42,18 +43,18 @@ export class ApiClient {
     return { archivo: await r.blob(), nombre: m ? m[1] : 'archivo' };
   }
 
-  private async enviar<T>(metodo: string, ruta: string, cuerpo?: unknown): Promise<T> {
-    const r = await this.fetchSeguro(metodo, ruta, cuerpo);
+  private async enviar<T>(metodo: string, ruta: string, cuerpo?: unknown, encabezados?: Encabezados): Promise<T> {
+    const r = await this.fetchSeguro(metodo, ruta, cuerpo, encabezados);
     const tipo = r.headers.get('Content-Type') || '';
     return (tipo.includes('application/json') ? r.json() : undefined) as Promise<T>;
   }
 
-  private async fetchSeguro(metodo: string, ruta: string, cuerpo?: unknown): Promise<Response> {
+  private async fetchSeguro(metodo: string, ruta: string, cuerpo?: unknown, encabezados?: Encabezados): Promise<Response> {
     let r: Response;
     try {
       r = await fetch(this.baseUrl + ruta, {
         method: metodo,
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...encabezados },
         body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo),
       });
     } catch {

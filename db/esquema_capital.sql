@@ -121,7 +121,9 @@ CREATE TABLE cuestionario (
                               ultimo_ingreso TIMESTAMP,
                               cantidad_accesos INTEGER NOT NULL DEFAULT 0,
     -- Fecha y hora del ultimo cambio de estado (CU026 1.A.1/1.B.1 y CU032); no se mezcla con ultimo_ingreso
-                              fecha_cambio_estado TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+                              fecha_cambio_estado TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    -- Hash SHA-256 del token de la ultima sesion del candidato (CU026); los pedidos sin ese token se rechazan
+                              token_sesion CHAR(64)
 );
 
 -- Preguntas asignadas aleatoriamente al cuestionario del candidato y agrupadas en bloques.

@@ -33,6 +33,7 @@ public class Cuestionario {
     private LocalDateTime ultimoIngreso;
     private int cantidadAccesos;
     private LocalDateTime fechaCambioEstado;
+    private String hashTokenSesion;
     private List<Pregunta> preguntas;
     private Map<Integer, Integer> bloquePorPregunta;
     private List<RespuestaCompletada> respuestas;
@@ -225,6 +226,25 @@ public class Cuestionario {
      */
     public void setFechaCambioEstado(LocalDateTime fechaCambioEstado) {
         this.fechaCambioEstado = fechaCambioEstado;
+    }
+
+    /**
+     * Obtiene el hash SHA-256 del token de sesion vigente del candidato (CU026).
+     * Solo se guarda el hash: el token en claro lo conoce unicamente el navegador del candidato.
+     *
+     * @return hash hexadecimal del token de sesion, o {@code null} si nadie se autentico
+     */
+    public String getHashTokenSesion() {
+        return hashTokenSesion;
+    }
+
+    /**
+     * Establece el hash SHA-256 del token de sesion vigente del candidato.
+     *
+     * @param hashTokenSesion hash hexadecimal del token de sesion
+     */
+    public void setHashTokenSesion(String hashTokenSesion) {
+        this.hashTokenSesion = hashTokenSesion;
     }
 
     /**

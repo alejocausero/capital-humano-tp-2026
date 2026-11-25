@@ -16,4 +16,6 @@ export interface CandidatoCuestionarioDTO {
   totalBloques: number;
   preguntas: PreguntaCuestionarioDTO[];
   estadoCuestionario: string;
+  /** Solo viene en la respuesta de la autenticación; se envía en el encabezado X-Token-Cuestionario. */
+  tokenSesion?: string;
 }

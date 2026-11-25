@@ -72,6 +72,7 @@ public class CuestionarioDAOImpl implements CuestionarioDAO {
             c.setUltimoIngreso(tsUltimo.toLocalDateTime());
         }
         c.setCantidadAccesos(rs.getInt("cantidad_accesos"));
+        c.setHashTokenSesion(rs.getString("token_sesion"));
         Timestamp tsCambio = rs.getTimestamp("fecha_cambio_estado");
         if (tsCambio != null) {
             c.setFechaCambioEstado(tsCambio.toLocalDateTime());
@@ -98,7 +99,8 @@ public class CuestionarioDAOImpl implements CuestionarioDAO {
     public Cuestionario buscarPorId(int id) {
         List<Cuestionario> lista = jdbcTemplate.query(
                 "SELECT id_cuestionario, instrucciones, tiempo_limite, estado, clave_ingreso, " +
-                        "fecha_creacion, fecha_inicio, fecha_fin, ultimo_ingreso, cantidad_accesos, fecha_cambio_estado " +
+                        "fecha_creacion, fecha_inicio, fecha_fin, ultimo_ingreso, cantidad_accesos, fecha_cambio_estado, " +
+                        "token_sesion " +
                         "FROM cuestionario WHERE id_cuestionario = ?",
                 cuestionarioMapper, id);
         if (lista.isEmpty()) {
@@ -122,7 +124,8 @@ public class CuestionarioDAOImpl implements CuestionarioDAO {
         }
         List<Cuestionario> lista = jdbcTemplate.query(
                 "SELECT id_cuestionario, instrucciones, tiempo_limite, estado, clave_ingreso, " +
-                        "fecha_creacion, fecha_inicio, fecha_fin, ultimo_ingreso, cantidad_accesos, fecha_cambio_estado " +
+                        "fecha_creacion, fecha_inicio, fecha_fin, ultimo_ingreso, cantidad_accesos, fecha_cambio_estado, " +
+                        "token_sesion " +
                         "FROM cuestionario WHERE id_evaluacion = ?",
                 cuestionarioMapper, e.getIdEvaluacion());
         if (lista.isEmpty()) {
@@ -194,6 +197,18 @@ public class CuestionarioDAOImpl implements CuestionarioDAO {
                 c.getIdCuestionario());
 
         sincronizarPreguntasYRespuestas(c);
+    }
+
+    /**
+     * Registra el hash del token de sesion emitido al autenticar al candidato.
+     *
+     * @param idCuestionario identificador del cuestionario
+     * @param hashTokenSesion hash SHA-256 (hexadecimal) del token de sesion
+     */
+    @Override
+    public void actualizarTokenSesion(int idCuestionario, String hashTokenSesion) {
+        jdbcTemplate.update("UPDATE cuestionario SET token_sesion = ? WHERE id_cuestionario = ?",
+                hashTokenSesion, idCuestionario);
     }
 
     /**
