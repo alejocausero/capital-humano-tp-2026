@@ -25,6 +25,7 @@ import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -138,6 +139,7 @@ public class GestorEvaluacion {
      * @return lista de {@link CandidatoGestionDTO} con sus claves de ingreso generadas
      * @exception NegocioException si faltan datos, algun candidato tiene cuestionario activo o el puesto no es evaluable
      */
+    @Transactional
     public List<CandidatoGestionDTO> iniciarEvaluacion(List<Integer> nrosCandidatos,
                                                        String codigoPuesto,
                                                        int idEmpresa) {
@@ -197,6 +199,7 @@ public class GestorEvaluacion {
      * @return ultima {@link Evaluacion} generada
      * @exception NegocioException si la lista de candidatos esta vacia o el puesto no es evaluable
      */
+    @Transactional
     public Evaluacion iniciarEvaluacion(List<Candidato> candidatos, Puesto puesto, Empresa empresa) {
         if (candidatos == null || candidatos.isEmpty()) {
             throw new NegocioException("Debe indicar al menos un candidato.");
@@ -338,6 +341,7 @@ public class GestorEvaluacion {
      * @return {@link CandidatoCuestionarioDTO} con el estado inicial o bloque pendiente del cuestionario
      * @exception NegocioException si las credenciales son invalidas o el cuestionario expiro
      */
+    @Transactional(noRollbackFor = NegocioException.class)
     public CandidatoCuestionarioDTO autenticarCandidato(String tipoDocumento, String nroDocumento, String clave) {
         if (tipoDocumento == null || tipoDocumento.isBlank()
                 || nroDocumento == null || nroDocumento.isBlank()
@@ -393,6 +397,7 @@ public class GestorEvaluacion {
      * @return {@link CandidatoCuestionarioDTO} listo para la interfaz
      * @exception NegocioException si el cuestionario expiro o supero el limite de accesos
      */
+    @Transactional(noRollbackFor = NegocioException.class)
     public CandidatoCuestionarioDTO prepararIngresoCuestionario(int idEvaluacion) {
         Evaluacion ev = obtenerEvaluacion(idEvaluacion);
         Cuestionario cuest = ev.getCuestionario();
@@ -440,6 +445,7 @@ public class GestorEvaluacion {
      * @return {@link CandidatoCuestionarioDTO} posicionado en el bloque 1
      * @exception NegocioException si el cuestionario no esta en estado Activo o no hay preguntas suficientes
      */
+    @Transactional(noRollbackFor = NegocioException.class)
     public CandidatoCuestionarioDTO armarCuestionario(int idEvaluacion) {
         Evaluacion ev = obtenerEvaluacion(idEvaluacion);
         Cuestionario cuest = ev.getCuestionario();
@@ -504,6 +510,7 @@ public class GestorEvaluacion {
      * @return {@link CandidatoCuestionarioDTO} con el siguiente bloque o con estado "Completo" si finalizo
      * @exception NegocioException si se agoto el tiempo o quedaron preguntas sin responder en el bloque
      */
+    @Transactional(noRollbackFor = NegocioException.class)
     public CandidatoCuestionarioDTO responderBloque(int idEvaluacion,
                                                     int bloque,
                                                     List<ItemRespuestaDTO> respuestasBloque) {
@@ -573,6 +580,7 @@ public class GestorEvaluacion {
      * @param e evaluacion en curso
      * @param respuestas lista de {@link RespuestaCompletada} a registrar
      */
+    @Transactional
     public void completarCuestionario(Evaluacion e, List<RespuestaCompletada> respuestas) {
         Cuestionario cuest = e.getCuestionario();
         for (RespuestaCompletada rc : respuestas) {
@@ -588,6 +596,7 @@ public class GestorEvaluacion {
      *
      * @param e evaluacion completada
      */
+    @Transactional
     public void finalizarEvaluacion(Evaluacion e) {
         Cuestionario cuest = e.getCuestionario();
         LocalDateTime ahora = LocalDateTime.now();
@@ -613,6 +622,7 @@ public class GestorEvaluacion {
      *
      * @param e evaluacion vencida
      */
+    @Transactional
     public void tiempoAgotado(Evaluacion e) {
         if (e == null || e.getCuestionario() == null) {
             return;

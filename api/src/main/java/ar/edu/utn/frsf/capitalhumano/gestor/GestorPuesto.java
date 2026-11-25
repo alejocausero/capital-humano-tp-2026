@@ -9,6 +9,7 @@ import ar.edu.utn.frsf.capitalhumano.model.Evaluacion;
 import ar.edu.utn.frsf.capitalhumano.model.Puesto;
 import jakarta.annotation.PostConstruct;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.stream.Collectors;
@@ -127,6 +128,7 @@ public class GestorPuesto {
      *
      * @param p entidad {@link Puesto} a registrar
      */
+    @Transactional
     public void altaPuesto(Puesto p) {
         daoFactory.getPuestoDAO().guardar(p);
     }
@@ -136,6 +138,7 @@ public class GestorPuesto {
      *
      * @param p entidad {@link Puesto} a eliminar
      */
+    @Transactional
     public void bajaPuesto(Puesto p) {
         daoFactory.getPuestoDAO().eliminar(p);
     }
@@ -145,6 +148,7 @@ public class GestorPuesto {
      *
      * @param p entidad {@link Puesto} a actualizar
      */
+    @Transactional
     public void modificarPuesto(Puesto p) {
         daoFactory.getPuestoDAO().actualizar(p);
     }

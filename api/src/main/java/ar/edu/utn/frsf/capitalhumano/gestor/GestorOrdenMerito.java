@@ -15,6 +15,7 @@ import ar.edu.utn.frsf.capitalhumano.model.Puesto;
 import ar.edu.utn.frsf.capitalhumano.model.ResultadoEvaluacion;
 import jakarta.annotation.PostConstruct;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.text.SimpleDateFormat;
 import java.time.LocalDate;
@@ -212,6 +213,7 @@ public class GestorOrdenMerito {
      * @return {@link OrdenMeritoDTO} con aprobados ordenados por puntaje, no aprobados y resto agrupado por estado
      * @exception NegocioException si el puesto no tiene evaluaciones
      */
+    @Transactional
     public OrdenMeritoDTO emitirOrdenMerito(String codigoPuesto, List<Integer> idsEvaluaciones, String emisor) {
         Puesto puesto = obtenerPuestoValido(codigoPuesto);
         List<Evaluacion> todas = daoFactory.getEvaluacionDAO().buscarPorPuesto(puesto);
@@ -247,6 +249,7 @@ public class GestorOrdenMerito {
      * @param evaluaciones evaluaciones a incluir en el orden de merito
      * @return entidad {@link OrdenMerito} persistida
      */
+    @Transactional
     public OrdenMerito generarOrdenMerito(Puesto puesto, List<Evaluacion> evaluaciones) {
         return generarOrdenMerito(puesto, evaluaciones, "CONSULTOR");
     }

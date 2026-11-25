@@ -11,6 +11,7 @@ import ar.edu.utn.frsf.capitalhumano.model.OpcionRespuesta;
 import ar.edu.utn.frsf.capitalhumano.model.Pregunta;
 import jakarta.annotation.PostConstruct;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -149,6 +150,7 @@ public class GestorPregunta {
      * @return {@link PreguntaDTO} persistido con su identificador generado
      * @exception NegocioException si alguna validacion de formato, ponderacion o duplicidad falla
      */
+    @Transactional
     public PreguntaDTO altaPregunta(PreguntaDTO dto) {
         validarDatosAlta(dto);
 
@@ -190,6 +192,7 @@ public class GestorPregunta {
      *
      * @param p entidad {@link Pregunta} a guardar
      */
+    @Transactional
     public void altaPregunta(Pregunta p) {
         daoFactory.getPreguntaDAO().guardar(p);
     }
@@ -199,6 +202,7 @@ public class GestorPregunta {
      *
      * @param p entidad {@link Pregunta} con los datos modificados
      */
+    @Transactional
     public void modificarPregunta(Pregunta p) {
         daoFactory.getPreguntaDAO().actualizar(p);
     }
@@ -209,6 +213,7 @@ public class GestorPregunta {
      * @param idPregunta identificador de la pregunta a eliminar
      * @exception NegocioException si la pregunta no existe
      */
+    @Transactional
     public void bajaPregunta(int idPregunta) {
         Pregunta p = obtenerPregunta(idPregunta);
         bajaPregunta(p);
@@ -219,6 +224,7 @@ public class GestorPregunta {
      *
      * @param p entidad {@link Pregunta} a eliminar
      */
+    @Transactional
     public void bajaPregunta(Pregunta p) {
         daoFactory.getPreguntaDAO().eliminar(p);
     }
