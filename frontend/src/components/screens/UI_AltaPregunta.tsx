@@ -1,11 +1,12 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { Competencia, Factor, OpcionRespuesta } from '@/model';
 import { ServiceFactory } from '@/services/ServiceFactory';
 import { Ventana } from '@/components/ui/AppShell';
-import { Alerta, Campo, ErrorCampo, type Mensaje } from '@/components/ui/Feedback';
+import { Alerta, Campo, type Mensaje } from '@/components/ui/Feedback';
+import { GrillaPonderaciones, errorPonderaciones } from '@/components/ui/GrillaPonderaciones';
 import { Icon } from '@/components/ui/Icon';
 import { useUI } from '@/components/ui/UIProvider';
 import { VALIDACION, aMensaje, enMayusculas, porNombre } from '@/components/ui/util';
@@ -41,7 +42,6 @@ export function UI_AltaPregunta() {
   }, [catalogo]);
 
   const opcion = opciones.find((o) => String(o.idOpcion) === idOpc);
-  const suma = useMemo(() => ponderaciones.reduce((a, b) => a + (parseFloat(b) || 0), 0), [ponderaciones]);
 
   const limpiar = () => {
     setIdComp(''); setIdFact(''); setIdOpc(''); setFactores([]); setNombre(''); setTexto(''); setDescripcion('');
@@ -94,11 +94,8 @@ export function UI_AltaPregunta() {
     if (!nombre.trim()) e.nom = VALIDACION.vacio; else if (nombre.trim().length > 120) e.nom = VALIDACION.largo;
     if (!texto.trim()) e.txt = VALIDACION.vacio; else if (texto.trim().length > 500) e.txt = VALIDACION.largo;
     if (descripcion.trim().length > 500) e.desc = VALIDACION.largo;
-    if (idOpc) {
-      if (ponderaciones.some((v) => v === '' || isNaN(parseFloat(v)))) e.pond = 'Debe asignar la ponderación de todos los ítems.';
-      else if (ponderaciones.some((v) => parseFloat(v) < 0)) e.pond = 'Las ponderaciones deben ser mayores o iguales a 0.';
-      else if (Math.abs(suma - 10) > 0.001) e.pond = `La suma de las ponderaciones debe ser 10 (suma actual: ${+suma.toFixed(2)}).`;
-    }
+    if (idOpc) e.pond = errorPonderaciones(ponderaciones);
+    if (!e.pond) delete e.pond;
     return e;
   };
 
@@ -131,7 +128,6 @@ export function UI_AltaPregunta() {
     }
   };
 
-  const sumaOk = Math.abs(suma - 10) < 0.001;
   const cls = (k: keyof Errores) => (errores[k] ? 'bad' : '');
 
   return (
@@ -157,31 +153,7 @@ export function UI_AltaPregunta() {
               {opciones.map((o) => <option key={o.idOpcion} value={o.idOpcion}>{o.nombre}</option>)}
             </select>
           </Campo>
-          {opcion && (
-            <>
-              <div className="grid-wrap">
-                <table className="grid">
-                  <thead><tr><th className="num">Orden</th><th>Descripción</th><th className="num">Ponderación</th></tr></thead>
-                  <tbody>
-                    {opcion.items.map((it, i) => (
-                      <tr key={it.orden}>
-                        <td className="num">{it.orden}</td>
-                        <td>{it.descripcion}</td>
-                        <td className="num" style={{ width: 120 }}>
-                          <input type="number" step="0.5" min="0" className={cls('pond')} style={{ textAlign: 'right' }} aria-label={`Ponderación de ${it.descripcion}`}
-                            value={ponderaciones[i] ?? ''} onChange={(e) => setPonderaciones((p) => p.map((v, j) => (j === i ? e.target.value : v)))} />
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              <div className="row between">
-                <ErrorCampo texto={errores.pond} />
-                <span className="row" style={{ gap: 8, fontSize: 13, color: 'var(--muted)' }}>Suma <span className={`sum ${sumaOk ? 'okv' : 'badv'}`}>{+suma.toFixed(2)} / 10</span></span>
-              </div>
-            </>
-          )}
+          {opcion && <GrillaPonderaciones opcion={opcion} ponderaciones={ponderaciones} onCambio={setPonderaciones} error={errores.pond} />}
         </div>
         <div className="stack">
           <button className="btn ia" onClick={generarConIA} disabled={ocupado}><Icon name="sparkles" />Generar pregunta con IA</button>
