@@ -63,7 +63,9 @@ import java.util.stream.Collectors;
 @Service
 public class GestorEvaluacion {
 
-    private static final String CARACTERES_CLAVE = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    private static final String LETRAS_CLAVE = "ABCDEFGHJKLMNPQRSTUVWXYZ";
+    private static final String DIGITOS_CLAVE = "23456789";
+    private static final String CARACTERES_CLAVE = LETRAS_CLAVE + DIGITOS_CLAVE;
     private static final int LONGITUD_CLAVE = 8;
     private static final SecureRandom RANDOM = new SecureRandom();
 
@@ -771,11 +773,23 @@ public class GestorEvaluacion {
         return dto;
     }
 
-    private String generarClaveAleatoria() {
-        StringBuilder sb = new StringBuilder(LONGITUD_CLAVE);
-        for (int i = 0; i < LONGITUD_CLAVE; i++) {
-            sb.append(CARACTERES_CLAVE.charAt(RANDOM.nextInt(CARACTERES_CLAVE.length())));
+    /**
+     * Genera la clave de ingreso del candidato (requerimiento especial del CU025): 8 caracteres
+     * aleatorios con al menos una letra y al menos un digito. Se excluyen los caracteres que se
+     * confunden al leerlos (0, O, 1, I).
+     *
+     * @return clave aleatoria de 8 caracteres con letras y digitos
+     */
+    String generarClaveAleatoria() {
+        List<Character> caracteres = new ArrayList<>(LONGITUD_CLAVE);
+        caracteres.add(LETRAS_CLAVE.charAt(RANDOM.nextInt(LETRAS_CLAVE.length())));
+        caracteres.add(DIGITOS_CLAVE.charAt(RANDOM.nextInt(DIGITOS_CLAVE.length())));
+        for (int i = 2; i < LONGITUD_CLAVE; i++) {
+            caracteres.add(CARACTERES_CLAVE.charAt(RANDOM.nextInt(CARACTERES_CLAVE.length())));
         }
+        Collections.shuffle(caracteres, RANDOM);
+        StringBuilder sb = new StringBuilder(LONGITUD_CLAVE);
+        caracteres.forEach(sb::append);
         return sb.toString();
     }
 }

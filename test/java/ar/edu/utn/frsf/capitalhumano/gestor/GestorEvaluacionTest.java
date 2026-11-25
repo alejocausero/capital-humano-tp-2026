@@ -217,6 +217,18 @@ class GestorEvaluacionTest {
         }
 
         @Test
+        @DisplayName("toda clave tiene 8 caracteres con al menos una letra y al menos un digito")
+        void claveConLetrasYDigitos() {
+            for (int i = 0; i < 10_000; i++) {
+                String clave = gestor.generarClaveAleatoria();
+                assertEquals(8, clave.length());
+                assertTrue(clave.chars().anyMatch(Character::isLetter), "sin letras: " + clave);
+                assertTrue(clave.chars().anyMatch(Character::isDigit), "sin digitos: " + clave);
+                assertTrue(clave.chars().allMatch(ch -> ALFABETO_CLAVE.indexOf(ch) >= 0), clave);
+            }
+        }
+
+        @Test
         @DisplayName("las claves generadas varian entre llamadas")
         void clavesAleatorias() {
             Set<String> claves = new HashSet<>();
