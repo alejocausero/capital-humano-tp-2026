@@ -8,6 +8,7 @@ DROP TABLE IF EXISTS orden_merito CASCADE;
 DROP TABLE IF EXISTS resultado_competencia CASCADE;
 DROP TABLE IF EXISTS resultado_evaluacion CASCADE;
 DROP TABLE IF EXISTS respuesta_completada CASCADE;
+DROP TABLE IF EXISTS cuestionario_pregunta_item CASCADE;
 DROP TABLE IF EXISTS cuestionario_pregunta CASCADE;
 DROP TABLE IF EXISTS cuestionario CASCADE;
 DROP TABLE IF EXISTS evaluacion CASCADE;
@@ -123,13 +124,29 @@ CREATE TABLE cuestionario (
                               fecha_cambio_estado TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
--- Preguntas asignadas aleatoriamente al cuestionario del candidato y agrupadas en bloques
+-- Preguntas asignadas aleatoriamente al cuestionario del candidato y agrupadas en bloques.
+-- Se guarda una copia del texto y de la opcion de respuesta al armar el cuestionario, para que la baja
+-- o la modificacion posterior de la pregunta no altere el cuestionario (requerimiento especial del CU025).
 CREATE TABLE cuestionario_pregunta (
                                        id_cuestionario INTEGER NOT NULL REFERENCES cuestionario(id_cuestionario) ON DELETE CASCADE,
                                        id_pregunta INTEGER NOT NULL REFERENCES pregunta(id_pregunta),
                                        orden_pregunta INTEGER NOT NULL,
                                        bloque INTEGER NOT NULL,
+                                       texto_pregunta VARCHAR(500) NOT NULL,
+                                       id_opcion INTEGER NOT NULL REFERENCES opcion_respuesta(id_opcion),
                                        PRIMARY KEY (id_cuestionario, id_pregunta)
+);
+
+-- Copia de las opciones de cada pregunta del cuestionario con la ponderacion vigente al armarlo
+CREATE TABLE cuestionario_pregunta_item (
+                                            id_cuestionario INTEGER NOT NULL,
+                                            id_pregunta INTEGER NOT NULL,
+                                            orden INTEGER NOT NULL,
+                                            descripcion VARCHAR(250) NOT NULL,
+                                            ponderacion NUMERIC(5,2) NOT NULL CHECK (ponderacion >= 0),
+                                            PRIMARY KEY (id_cuestionario, id_pregunta, orden),
+                                            FOREIGN KEY (id_cuestionario, id_pregunta)
+                                                REFERENCES cuestionario_pregunta(id_cuestionario, id_pregunta) ON DELETE CASCADE
 );
 
 CREATE TABLE respuesta_completada (
@@ -138,7 +155,8 @@ CREATE TABLE respuesta_completada (
                                       id_opcion INTEGER NOT NULL,
                                       orden_item INTEGER NOT NULL,
                                       PRIMARY KEY (id_cuestionario, id_pregunta),
-                                      FOREIGN KEY (id_opcion, orden_item) REFERENCES item_respuesta(id_opcion, orden)
+                                      FOREIGN KEY (id_cuestionario, id_pregunta, orden_item)
+                                          REFERENCES cuestionario_pregunta_item(id_cuestionario, id_pregunta, orden)
 );
 
 CREATE TABLE resultado_evaluacion (

@@ -1,10 +1,12 @@
 package ar.edu.utn.frsf.capitalhumano.dao.impl;
 
 import ar.edu.utn.frsf.capitalhumano.dao.CuestionarioDAO;
-import ar.edu.utn.frsf.capitalhumano.dao.PreguntaDAO;
+import ar.edu.utn.frsf.capitalhumano.model.Competencia;
 import ar.edu.utn.frsf.capitalhumano.model.Cuestionario;
 import ar.edu.utn.frsf.capitalhumano.model.Evaluacion;
+import ar.edu.utn.frsf.capitalhumano.model.Factor;
 import ar.edu.utn.frsf.capitalhumano.model.ItemRespuesta;
+import ar.edu.utn.frsf.capitalhumano.model.OpcionRespuesta;
 import ar.edu.utn.frsf.capitalhumano.model.Pregunta;
 import ar.edu.utn.frsf.capitalhumano.model.RespuestaCompletada;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -16,6 +18,7 @@ import org.springframework.stereotype.Repository;
 import java.sql.PreparedStatement;
 import java.sql.Timestamp;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -24,6 +27,12 @@ import java.util.Map;
  * Implementacion JDBC de {@link CuestionarioDAO} utilizando {@link JdbcTemplate}.
  * Gestiona la persistencia del cuestionario, la asignacion aleatoria de preguntas por bloque
  * y las respuestas registradas por el candidato.
+ * <p>
+ * Al armar el cuestionario se guarda una copia del texto de cada pregunta y de sus opciones con
+ * sus ponderaciones ({@code cuestionario_pregunta} y {@code cuestionario_pregunta_item}). El cuestionario
+ * se reconstruye siempre desde esa copia, de modo que la baja o la modificacion posterior de una
+ * pregunta no altera los cuestionarios ya armados (requerimiento especial del CU025: todos los
+ * cuestionarios se basan en el mismo modelo).
  *
  * @author Caraballo, Lucas
  * @author Causero, Alejo
@@ -37,7 +46,6 @@ import java.util.Map;
 public class CuestionarioDAOImpl implements CuestionarioDAO {
 
     private final JdbcTemplate jdbcTemplate;
-    private final PreguntaDAO preguntaDAO;
 
     private final RowMapper<Cuestionario> cuestionarioMapper = (rs, rowNum) -> {
         Cuestionario c = new Cuestionario();
@@ -72,14 +80,12 @@ public class CuestionarioDAOImpl implements CuestionarioDAO {
     };
 
     /**
-     * Constructor con inyeccion de {@link JdbcTemplate} y {@link PreguntaDAO}.
+     * Constructor con inyeccion de {@link JdbcTemplate}.
      *
      * @param jdbcTemplate plantilla JDBC configurada para PostgreSQL
-     * @param preguntaDAO DAO de preguntas utilizado para reconstruir las preguntas asignadas
      */
-    public CuestionarioDAOImpl(JdbcTemplate jdbcTemplate, PreguntaDAO preguntaDAO) {
+    public CuestionarioDAOImpl(JdbcTemplate jdbcTemplate) {
         this.jdbcTemplate = jdbcTemplate;
-        this.preguntaDAO = preguntaDAO;
     }
 
     /**
@@ -190,23 +196,53 @@ public class CuestionarioDAOImpl implements CuestionarioDAO {
         sincronizarPreguntasYRespuestas(c);
     }
 
+    /**
+     * Reconstruye las preguntas, bloques y respuestas del cuestionario a partir de la copia guardada
+     * al armarlo. Las preguntas se leen aunque hoy esten dadas de baja: forman parte del cuestionario.
+     *
+     * @param cuestionario cuestionario a completar con sus preguntas y respuestas
+     */
     private void cargarPreguntasYRespuestas(Cuestionario cuestionario) {
+        int idCuestionario = cuestionario.getIdCuestionario();
+
+        Map<Integer, List<ItemRespuesta>> itemsPorPregunta = new HashMap<>();
+        jdbcTemplate.query(
+                "SELECT id_pregunta, orden, descripcion, ponderacion FROM cuestionario_pregunta_item " +
+                        "WHERE id_cuestionario = ? ORDER BY id_pregunta, orden",
+                rs -> {
+                    itemsPorPregunta.computeIfAbsent(rs.getInt("id_pregunta"), k -> new ArrayList<>())
+                            .add(new ItemRespuesta(rs.getInt("orden"), rs.getString("descripcion"), rs.getDouble("ponderacion")));
+                },
+                idCuestionario);
+
         Map<Integer, Pregunta> mapaPreguntas = new HashMap<>();
         Map<Integer, Integer> bloques = new HashMap<>();
-
         jdbcTemplate.query(
-                "SELECT id_pregunta, bloque FROM cuestionario_pregunta WHERE id_cuestionario = ? ORDER BY orden_pregunta ASC",
+                "SELECT cp.id_pregunta, cp.bloque, cp.texto_pregunta, p.nombre, p.descripcion, " +
+                        "f.id_factor, f.nombre AS nombre_factor, c.id_competencia, c.nombre AS nombre_competencia, " +
+                        "o.id_opcion, o.nombre AS nombre_opcion, o.descripcion AS desc_opcion " +
+                        "FROM cuestionario_pregunta cp " +
+                        "JOIN pregunta p ON p.id_pregunta = cp.id_pregunta " +
+                        "JOIN factor f ON f.id_factor = p.id_factor " +
+                        "JOIN competencia c ON c.id_competencia = f.id_competencia " +
+                        "JOIN opcion_respuesta o ON o.id_opcion = cp.id_opcion " +
+                        "WHERE cp.id_cuestionario = ? ORDER BY cp.orden_pregunta ASC",
                 rs -> {
                     int idPregunta = rs.getInt("id_pregunta");
-                    int bloque = rs.getInt("bloque");
-                    Pregunta p = preguntaDAO.buscarPorId(idPregunta);
-                    if (p != null) {
-                        cuestionario.getPreguntas().add(p);
-                        bloques.put(idPregunta, bloque);
-                        mapaPreguntas.put(idPregunta, p);
-                    }
+                    Competencia comp = new Competencia(rs.getInt("id_competencia"), rs.getString("nombre_competencia"));
+                    Factor factor = new Factor(rs.getInt("id_factor"), rs.getString("nombre_factor"), comp);
+                    OpcionRespuesta opcion = new OpcionRespuesta();
+                    opcion.setIdOpcion(rs.getInt("id_opcion"));
+                    opcion.setNombre(rs.getString("nombre_opcion"));
+                    opcion.setDescripcion(rs.getString("desc_opcion"));
+                    opcion.setItems(itemsPorPregunta.getOrDefault(idPregunta, new ArrayList<>()));
+                    Pregunta p = new Pregunta(idPregunta, rs.getString("nombre"), rs.getString("texto_pregunta"),
+                            rs.getString("descripcion"), factor, opcion);
+                    cuestionario.getPreguntas().add(p);
+                    bloques.put(idPregunta, rs.getInt("bloque"));
+                    mapaPreguntas.put(idPregunta, p);
                 },
-                cuestionario.getIdCuestionario());
+                idCuestionario);
 
         cuestionario.setBloquePorPregunta(bloques);
 
@@ -216,39 +252,56 @@ public class CuestionarioDAOImpl implements CuestionarioDAO {
                     int idPregunta = rs.getInt("id_pregunta");
                     int ordenItem = rs.getInt("orden_item");
                     Pregunta p = mapaPreguntas.get(idPregunta);
-                    if (p != null && p.getOpcionDeRespuesta() != null) {
-                        ItemRespuesta itemElegido = p.getOpcionDeRespuesta().getItems().stream()
+                    if (p != null) {
+                        p.getOpcionDeRespuesta().getItems().stream()
                                 .filter(it -> it.getOrden() == ordenItem)
                                 .findFirst()
-                                .orElse(null);
-                        if (itemElegido != null) {
-                            cuestionario.agregarRespuesta(new RespuestaCompletada(p, itemElegido));
-                        }
+                                .ifPresent(item -> cuestionario.agregarRespuesta(new RespuestaCompletada(p, item)));
                     }
                 },
-                cuestionario.getIdCuestionario());
+                idCuestionario);
     }
 
+    /**
+     * Persiste las preguntas asignadas (una sola vez, al armar el cuestionario, junto con la copia de
+     * su texto y sus opciones ponderadas) y agrega las respuestas nuevas. Nunca borra ni reescribe
+     * respuestas ya guardadas: un bloque confirmado no se modifica.
+     *
+     * @param c cuestionario con sus preguntas y respuestas en memoria
+     */
     private void sincronizarPreguntasYRespuestas(Cuestionario c) {
+        int idCuestionario = c.getIdCuestionario();
+
         if (c.getPreguntas() != null && !c.getPreguntas().isEmpty()) {
-            jdbcTemplate.update("DELETE FROM cuestionario_pregunta WHERE id_cuestionario = ?", c.getIdCuestionario());
-            int orden = 1;
-            for (Pregunta p : c.getPreguntas()) {
-                int bloque = c.getBloquePorPregunta().getOrDefault(p.getIdPregunta(), 1);
-                jdbcTemplate.update(
-                        "INSERT INTO cuestionario_pregunta (id_cuestionario, id_pregunta, orden_pregunta, bloque) VALUES (?, ?, ?, ?)",
-                        c.getIdCuestionario(), p.getIdPregunta(), orden++, bloque);
+            Integer asignadas = jdbcTemplate.queryForObject(
+                    "SELECT COUNT(*) FROM cuestionario_pregunta WHERE id_cuestionario = ?", Integer.class, idCuestionario);
+            if (asignadas == null || asignadas == 0) {
+                int orden = 1;
+                for (Pregunta p : c.getPreguntas()) {
+                    int bloque = c.getBloquePorPregunta().getOrDefault(p.getIdPregunta(), 1);
+                    jdbcTemplate.update(
+                            "INSERT INTO cuestionario_pregunta (id_cuestionario, id_pregunta, orden_pregunta, bloque, " +
+                                    "texto_pregunta, id_opcion) VALUES (?, ?, ?, ?, ?, ?)",
+                            idCuestionario, p.getIdPregunta(), orden++, bloque,
+                            p.getTextoPregunta(), p.getOpcionDeRespuesta().getIdOpcion());
+                    for (ItemRespuesta item : p.getOpcionDeRespuesta().getItems()) {
+                        jdbcTemplate.update(
+                                "INSERT INTO cuestionario_pregunta_item (id_cuestionario, id_pregunta, orden, descripcion, " +
+                                        "ponderacion) VALUES (?, ?, ?, ?, ?)",
+                                idCuestionario, p.getIdPregunta(), item.getOrden(), item.getDescripcion(), item.getPonderacion());
+                    }
+                }
             }
         }
 
         if (c.getRespuestas() != null) {
-            jdbcTemplate.update("DELETE FROM respuesta_completada WHERE id_cuestionario = ?", c.getIdCuestionario());
             for (RespuestaCompletada rc : c.getRespuestas()) {
                 if (rc.getPregunta() != null && rc.getItemSeleccionado() != null
                         && rc.getPregunta().getOpcionDeRespuesta() != null) {
                     jdbcTemplate.update(
-                            "INSERT INTO respuesta_completada (id_cuestionario, id_pregunta, id_opcion, orden_item) VALUES (?, ?, ?, ?)",
-                            c.getIdCuestionario(),
+                            "INSERT INTO respuesta_completada (id_cuestionario, id_pregunta, id_opcion, orden_item) " +
+                                    "VALUES (?, ?, ?, ?) ON CONFLICT (id_cuestionario, id_pregunta) DO NOTHING",
+                            idCuestionario,
                             rc.getPregunta().getIdPregunta(),
                             rc.getPregunta().getOpcionDeRespuesta().getIdOpcion(),
                             rc.getItemSeleccionado().getOrden());

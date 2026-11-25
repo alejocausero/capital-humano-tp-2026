@@ -134,9 +134,19 @@ UPDATE cuestionario SET fecha_cambio_estado = COALESCE(fecha_fin, fecha_inicio, 
 UPDATE cuestionario SET fecha_cambio_estado = '2026-11-13 09:51:00' WHERE id_cuestionario = 6;
 
 -- Preguntas precargadas del Cuestionario 2 (En Proceso - Bloque 1 respondido, Bloque 2 pendiente)
-INSERT INTO cuestionario_pregunta (id_cuestionario, id_pregunta, orden_pregunta, bloque) VALUES
-                                                                                             (2, 1, 1, 1), (2, 4, 2, 1), (2, 6, 3, 1),
-                                                                                             (2, 8, 4, 2), (2, 11, 5, 2), (2, 13, 6, 2);
+-- Se copian el texto, la opcion de respuesta y sus ponderaciones, igual que al armar un cuestionario desde la aplicacion.
+INSERT INTO cuestionario_pregunta (id_cuestionario, id_pregunta, orden_pregunta, bloque, texto_pregunta, id_opcion)
+SELECT 2, p.id_pregunta, v.orden, v.bloque, p.texto_pregunta, p.id_opcion
+FROM (VALUES (1, 1, 1), (4, 2, 1), (6, 3, 1), (8, 4, 2), (11, 5, 2), (13, 6, 2)) AS v(id_pregunta, orden, bloque)
+         JOIN pregunta p ON p.id_pregunta = v.id_pregunta;
+
+INSERT INTO cuestionario_pregunta_item (id_cuestionario, id_pregunta, orden, descripcion, ponderacion)
+SELECT cp.id_cuestionario, cp.id_pregunta, ir.orden, ir.descripcion, COALESCE(pip.ponderacion, ir.ponderacion)
+FROM cuestionario_pregunta cp
+         JOIN item_respuesta ir ON ir.id_opcion = cp.id_opcion
+         LEFT JOIN pregunta_item_ponderacion pip
+                   ON pip.id_pregunta = cp.id_pregunta AND pip.id_opcion = ir.id_opcion AND pip.orden = ir.orden
+WHERE cp.id_cuestionario = 2;
 
 INSERT INTO respuesta_completada (id_cuestionario, id_pregunta, id_opcion, orden_item) VALUES
                                                                                            (2, 1, 1, 1), (2, 4, 1, 1), (2, 6, 1, 1);
