@@ -126,7 +126,12 @@ INSERT INTO cuestionario (id_cuestionario, id_evaluacion, instrucciones, tiempo_
                                                                                                                                                                                               (3, 3, 'Lea atentamente cada pregunta antes de responder.', 45, 'Completo', 'IJKL9012', '2026-11-10 10:50:00', '2026-11-10 10:55:00', '2026-11-10 11:30:00', '2026-11-10 11:30:00', 1),
                                                                                                                                                                                               (4, 4, 'Lea atentamente cada pregunta antes de responder.', 45, 'Completo', 'MNOP3456', '2026-11-11 14:40:00', '2026-11-11 14:45:00', '2026-11-11 15:20:00', '2026-11-11 15:20:00', 1),
                                                                                                                                                                                               (5, 5, 'Lea atentamente cada pregunta antes de responder.', 45, 'Completo', 'QRST7890', '2026-11-12 09:30:00', '2026-11-12 09:35:00', '2026-11-12 10:15:00', '2026-11-12 10:15:00', 1),
-                                                                                                                                                                                              (6, 6, 'Lea atentamente cada pregunta antes de responder.', 45, 'Incompleto', 'UVWX1122', '2026-11-13 09:00:00', '2026-11-13 09:05:00', NULL, '2026-11-13 09:51:00', 2);
+                                                                                                                                                                                              (6, 6, 'Lea atentamente cada pregunta antes de responder.', 45, 'Incompleto', 'UVWX1122', '2026-11-13 09:00:00', '2026-11-13 09:05:00', NULL, '2026-11-13 09:32:00', 2);
+
+-- Fecha del ultimo cambio de estado de cada cuestionario. El 6 paso a Incompleto al vencer el tiempo (09:05 + 45 min),
+-- despues de su ultimo ingreso (09:32).
+UPDATE cuestionario SET fecha_cambio_estado = COALESCE(fecha_fin, fecha_inicio, fecha_creacion);
+UPDATE cuestionario SET fecha_cambio_estado = '2026-11-13 09:51:00' WHERE id_cuestionario = 6;
 
 -- Preguntas precargadas del Cuestionario 2 (En Proceso - Bloque 1 respondido, Bloque 2 pendiente)
 INSERT INTO cuestionario_pregunta (id_cuestionario, id_pregunta, orden_pregunta, bloque) VALUES

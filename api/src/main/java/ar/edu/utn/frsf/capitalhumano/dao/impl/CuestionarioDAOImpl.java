@@ -64,6 +64,10 @@ public class CuestionarioDAOImpl implements CuestionarioDAO {
             c.setUltimoIngreso(tsUltimo.toLocalDateTime());
         }
         c.setCantidadAccesos(rs.getInt("cantidad_accesos"));
+        Timestamp tsCambio = rs.getTimestamp("fecha_cambio_estado");
+        if (tsCambio != null) {
+            c.setFechaCambioEstado(tsCambio.toLocalDateTime());
+        }
         return c;
     };
 
@@ -88,7 +92,7 @@ public class CuestionarioDAOImpl implements CuestionarioDAO {
     public Cuestionario buscarPorId(int id) {
         List<Cuestionario> lista = jdbcTemplate.query(
                 "SELECT id_cuestionario, instrucciones, tiempo_limite, estado, clave_ingreso, " +
-                        "fecha_creacion, fecha_inicio, fecha_fin, ultimo_ingreso, cantidad_accesos " +
+                        "fecha_creacion, fecha_inicio, fecha_fin, ultimo_ingreso, cantidad_accesos, fecha_cambio_estado " +
                         "FROM cuestionario WHERE id_cuestionario = ?",
                 cuestionarioMapper, id);
         if (lista.isEmpty()) {
@@ -112,7 +116,7 @@ public class CuestionarioDAOImpl implements CuestionarioDAO {
         }
         List<Cuestionario> lista = jdbcTemplate.query(
                 "SELECT id_cuestionario, instrucciones, tiempo_limite, estado, clave_ingreso, " +
-                        "fecha_creacion, fecha_inicio, fecha_fin, ultimo_ingreso, cantidad_accesos " +
+                        "fecha_creacion, fecha_inicio, fecha_fin, ultimo_ingreso, cantidad_accesos, fecha_cambio_estado " +
                         "FROM cuestionario WHERE id_evaluacion = ?",
                 cuestionarioMapper, e.getIdEvaluacion());
         if (lista.isEmpty()) {
@@ -132,8 +136,8 @@ public class CuestionarioDAOImpl implements CuestionarioDAO {
     @Override
     public void guardar(Cuestionario c, int idEvaluacion) {
         String sql = "INSERT INTO cuestionario (id_evaluacion, instrucciones, tiempo_limite, estado, " +
-                "clave_ingreso, fecha_creacion, fecha_inicio, fecha_fin, ultimo_ingreso, cantidad_accesos) " +
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+                "clave_ingreso, fecha_creacion, fecha_inicio, fecha_fin, ultimo_ingreso, cantidad_accesos, " +
+                "fecha_cambio_estado) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
         KeyHolder keyHolder = new GeneratedKeyHolder();
         LocalDateTime creacion = c.getFechaCreacion() != null ? c.getFechaCreacion() : LocalDateTime.now();
 
@@ -149,6 +153,8 @@ public class CuestionarioDAOImpl implements CuestionarioDAO {
             ps.setTimestamp(8, c.getFechaFin() != null ? Timestamp.valueOf(c.getFechaFin()) : null);
             ps.setTimestamp(9, c.getUltimoIngreso() != null ? Timestamp.valueOf(c.getUltimoIngreso()) : null);
             ps.setInt(10, c.getCantidadAccesos());
+            ps.setTimestamp(11, Timestamp.valueOf(
+                    c.getFechaCambioEstado() != null ? c.getFechaCambioEstado() : creacion));
             return ps;
         }, keyHolder);
 
@@ -168,7 +174,8 @@ public class CuestionarioDAOImpl implements CuestionarioDAO {
         jdbcTemplate.update(
                 "UPDATE cuestionario SET instrucciones = ?, tiempo_limite = ?, estado = ?, " +
                         "clave_ingreso = ?, fecha_inicio = ?, fecha_fin = ?, ultimo_ingreso = ?, " +
-                        "cantidad_accesos = ? WHERE id_cuestionario = ?",
+                        "cantidad_accesos = ?, fecha_cambio_estado = COALESCE(CAST(? AS TIMESTAMP), fecha_cambio_estado) " +
+                        "WHERE id_cuestionario = ?",
                 c.getInstrucciones(),
                 c.getTiempoLimite(),
                 c.getEstado(),
@@ -177,6 +184,7 @@ public class CuestionarioDAOImpl implements CuestionarioDAO {
                 c.getFechaFin() != null ? Timestamp.valueOf(c.getFechaFin()) : null,
                 c.getUltimoIngreso() != null ? Timestamp.valueOf(c.getUltimoIngreso()) : null,
                 c.getCantidadAccesos(),
+                c.getFechaCambioEstado() != null ? Timestamp.valueOf(c.getFechaCambioEstado()) : null,
                 c.getIdCuestionario());
 
         sincronizarPreguntasYRespuestas(c);

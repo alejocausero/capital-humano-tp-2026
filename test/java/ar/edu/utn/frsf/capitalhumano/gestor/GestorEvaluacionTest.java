@@ -409,6 +409,8 @@ class GestorEvaluacionTest {
             assertThrows(NegocioException.class, () -> gestor.prepararIngresoCuestionario(1));
             assertEquals("Sin Contestar", ev.getCuestionario().getEstado());
             assertEquals("Sin Contestar", ev.getEstado());
+            assertNotNull(ev.getCuestionario().getFechaCambioEstado(), "registra la fecha y hora del cambio de estado");
+            assertNull(ev.getCuestionario().getUltimoIngreso(), "el candidato nunca ingreso: no hay ultimo ingreso");
             verify(cuestionarioDAO).actualizar(ev.getCuestionario());
             verify(evaluacionDAO).actualizar(ev);
         }
@@ -465,10 +467,14 @@ class GestorEvaluacionTest {
         @DisplayName("En Proceso con el tiempo vencido pasa a Incompleto")
         void enProcesoTiempoVencido() {
             Evaluacion ev = enProceso(1, 3);
+            LocalDateTime ultimoIngreso = LocalDateTime.now().minusMinutes(30);
             ev.getCuestionario().setFechaInicio(LocalDateTime.now().minusMinutes(50));
+            ev.getCuestionario().setUltimoIngreso(ultimoIngreso);
 
             assertThrows(NegocioException.class, () -> gestor.prepararIngresoCuestionario(1));
             assertEquals("Incompleto", ev.getCuestionario().getEstado());
+            assertEquals(ultimoIngreso, ev.getCuestionario().getUltimoIngreso(), "el vencimiento no pisa el ultimo ingreso");
+            assertTrue(ev.getCuestionario().getFechaCambioEstado().isAfter(ultimoIngreso));
         }
 
         @Test

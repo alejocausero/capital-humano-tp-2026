@@ -231,9 +231,10 @@ public class GestorEvaluacion {
             Cuestionario cuest = new Cuestionario();
             cuest.setInstrucciones(instruccionesPorDefecto);
             cuest.setTiempoLimite(tiempoLimiteMinutos);
-            cuest.setEstado("Activo");
+            LocalDateTime creacion = LocalDateTime.now();
+            cuest.cambiarEstado("Activo", creacion);
             cuest.setClaveIngreso(clave);
-            cuest.setFechaCreacion(LocalDateTime.now());
+            cuest.setFechaCreacion(creacion);
             cuest.setCantidadAccesos(0);
             daoFactory.getCuestionarioDAO().guardar(cuest, ev.getIdEvaluacion());
 
@@ -490,7 +491,7 @@ public class GestorEvaluacion {
 
         cuest.setPreguntas(preguntasSeleccionadas);
         cuest.setBloquePorPregunta(mapaBloques);
-        cuest.setEstado("En Proceso");
+        cuest.cambiarEstado("En Proceso", ahora);
         cuest.setFechaInicio(ahora);
         cuest.setUltimoIngreso(ahora);
         cuest.setCantidadAccesos(1);
@@ -616,7 +617,7 @@ public class GestorEvaluacion {
         Cuestionario cuest = e.getCuestionario();
         LocalDateTime ahora = LocalDateTime.now();
 
-        cuest.setEstado("Completo");
+        cuest.cambiarEstado("Completo", ahora);
         cuest.setFechaFin(ahora);
         cuest.setUltimoIngreso(ahora);
 
@@ -644,8 +645,9 @@ public class GestorEvaluacion {
         }
         Cuestionario cuest = e.getCuestionario();
         String nuevoEstado = "Activo".equalsIgnoreCase(cuest.getEstado()) ? "Sin Contestar" : "Incompleto";
-        cuest.setEstado(nuevoEstado);
-        cuest.setUltimoIngreso(LocalDateTime.now());
+        // Se registra la fecha y hora del cambio de estado (CU026 1.A.1 y 1.B.1, CU032).
+        // El ultimo ingreso no se toca: el CU028 lo informa y el candidato no ingreso en este momento.
+        cuest.cambiarEstado(nuevoEstado, LocalDateTime.now());
         e.setEstado(nuevoEstado);
 
         daoFactory.getCuestionarioDAO().actualizar(cuest);

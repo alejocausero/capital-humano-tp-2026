@@ -118,7 +118,9 @@ CREATE TABLE cuestionario (
                               fecha_inicio TIMESTAMP,
                               fecha_fin TIMESTAMP,
                               ultimo_ingreso TIMESTAMP,
-                              cantidad_accesos INTEGER NOT NULL DEFAULT 0
+                              cantidad_accesos INTEGER NOT NULL DEFAULT 0,
+    -- Fecha y hora del ultimo cambio de estado (CU026 1.A.1/1.B.1 y CU032); no se mezcla con ultimo_ingreso
+                              fecha_cambio_estado TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 -- Preguntas asignadas aleatoriamente al cuestionario del candidato y agrupadas en bloques
