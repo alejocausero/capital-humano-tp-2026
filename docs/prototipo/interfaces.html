@@ -324,7 +324,7 @@ function v20() {
         <td><b>${esc(p.nombre)}</b></td><td><span class="clamp">${esc(p.texto)}</span></td><td>${esc(comp(fact(p.f).c).n)}</td><td>${esc(fact(p.f).n)}</td><td>${esc(opc(p.o).n)}</td></tr>`).join('') +
       `</tbody></table></div>` : '';
   }
-  const conf = s.confirm ? (() => { const p = PREG.find(x => x.id === s.sel); return `<div class="dialog danger" role="alertdialog"><b>¿Eliminar la pregunta «${esc(p.nombre)}»?</b><span>La pregunta dejará de estar disponible para nuevos cuestionarios.</span><div class="row end"><button class="btn" data-a="c20elimNo">Cancelar</button><button class="btn pri" data-a="c20elimOk">Eliminar</button></div></div>`; })() : '';
+  const conf = s.confirm ? (() => { const p = PREG.find(x => x.id === s.sel); return `<div class="dialog danger" role="alertdialog"><b>Los datos de la pregunta ${esc(p.nombre)} serán eliminados del sistema.</b><div class="row end"><button class="btn" data-a="c20elimNo">CANCELAR</button><button class="btn pri" data-a="c20elimOk">ELIMINAR</button></div></div>`; })() : '';
   return `<h2 class="title">Gestionar preguntas</h2>
   <form data-submit="c20buscar"><fieldset><legend>Criterios de búsqueda</legend><div class="fields">
     <div class="field"><label for="c20comp">Competencia</label><select id="c20comp" data-bind="c20.comp" data-on="c20comp">${opts(COMP, s.comp, 'Todas')}</select></div>
@@ -523,7 +523,7 @@ const A = {
   c20mod() { const s = st.c20; if (!s.sel) { s.msg = { t: 'err', m: 'Debe seleccionar una pregunta.' }; return; } s.msg = { t: 'info', m: `La modificación de la pregunta «${PREG.find(p => p.id === s.sel).nombre}» no está disponible en esta versión.` }; },
   c20elim() { const s = st.c20; if (!s.sel) { s.msg = { t: 'err', m: 'Debe seleccionar una pregunta.' }; return; } s.msg = null; s.confirm = true; },
   c20elimNo() { st.c20.confirm = false; },
-  c20elimOk() { const s = st.c20; PREG = PREG.filter(p => p.id !== s.sel); s.res = s.res.filter(p => p.id !== s.sel); s.sel = null; s.confirm = false; s.msg = { t: 'ok', m: 'La pregunta ha sido eliminada del sistema.' }; },
+  c20elimOk() { const s = st.c20; const nom = (PREG.find(p => p.id === s.sel) || {}).nombre; PREG = PREG.filter(p => p.id !== s.sel); s.res = s.res.filter(p => p.id !== s.sel); s.sel = null; s.confirm = false; s.msg = { t: 'ok', m: `Los datos de la pregunta ${nom} han sido eliminados del sistema.` }; },
   c20salir() { reset('c20'); toast('Se cerró Gestionar preguntas.'); },
   /* Alta de pregunta */
   c21comp() { st.c21.fact = ''; },
