@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -21,7 +22,8 @@ import java.util.List;
 /**
  * Controlador REST que expone las operaciones de gestion y alta de preguntas
  * correspondientes a los casos de uso CU020 (Gestionar Preguntas),
- * CU021 (Dar de Alta Pregunta) y CU033 (Generar Pregunta con IA).
+ * CU021 (Dar de Alta Pregunta), CU022 (Modificar Pregunta), CU023 (Dar de baja Pregunta)
+ * y CU033 (Generar Pregunta con IA).
  *
  * @author Caraballo, Lucas
  * @author Causero, Alejo
@@ -91,6 +93,20 @@ public class PreguntaController {
     public ResponseEntity<PreguntaDTO> altaPregunta(@RequestBody PreguntaDTO preguntaDTO) {
         PreguntaDTO creada = gestorPregunta.altaPregunta(preguntaDTO);
         return ResponseEntity.status(HttpStatus.CREATED).body(creada);
+    }
+
+    /**
+     * Modifica una pregunta existente (CU022). La competencia y el factor no se pueden cambiar.
+     *
+     * @param id identificador de la pregunta a modificar
+     * @param preguntaDTO datos modificados de la pregunta
+     * @return respuesta HTTP 200 con {@link MensajeDTO} "La operación ha culminado con éxito"
+     */
+    @PutMapping("/{id}")
+    @Operation(summary = "Modificar pregunta (CU022)", description = "Actualiza nombre, texto, descripcion, opcion de respuesta y ponderaciones")
+    public ResponseEntity<MensajeDTO> modificarPregunta(@PathVariable int id, @RequestBody PreguntaDTO preguntaDTO) {
+        gestorPregunta.modificarPregunta(id, preguntaDTO);
+        return ResponseEntity.ok(new MensajeDTO(HttpStatus.OK.value(), true, "La operación ha culminado con éxito"));
     }
 
     /**

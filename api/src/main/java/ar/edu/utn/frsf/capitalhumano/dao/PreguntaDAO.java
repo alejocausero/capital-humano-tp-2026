@@ -50,6 +50,26 @@ public interface PreguntaDAO {
     boolean existeDuplicada(Competencia competencia, Factor factor, String nombre, String textoPregunta);
 
     /**
+     * Verifica si otra pregunta activa del mismo factor ya usa el nombre indicado (CU022).
+     *
+     * @param factor factor de la pregunta (determina tambien la competencia)
+     * @param nombre nombre propuesto
+     * @param idExcluida identificador de la pregunta que se modifica, que no cuenta como duplicado
+     * @return {@code true} si otra pregunta del factor tiene ese nombre
+     */
+    boolean existeNombreEnFactor(Factor factor, String nombre, int idExcluida);
+
+    /**
+     * Verifica si otra pregunta activa del mismo factor ya usa el texto indicado (CU022).
+     *
+     * @param factor factor de la pregunta (determina tambien la competencia)
+     * @param textoPregunta texto propuesto
+     * @param idExcluida identificador de la pregunta que se modifica, que no cuenta como duplicado
+     * @return {@code true} si otra pregunta del factor tiene ese texto
+     */
+    boolean existeTextoEnFactor(Factor factor, String textoPregunta, int idExcluida);
+
+    /**
      * Cuenta la cantidad de preguntas activas asociadas a un factor especifico.
      *
      * @param idFactor identificador del factor

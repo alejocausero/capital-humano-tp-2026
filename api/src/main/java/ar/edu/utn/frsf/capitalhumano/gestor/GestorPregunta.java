@@ -23,7 +23,7 @@ import java.util.stream.Collectors;
 /**
  * Controlador de negocio (Singleton) encargado de la gestion, busqueda, validacion,
  * alta, baja, modificacion y generacion asistida por IA de {@link Pregunta}
- * para los casos de uso CU020 y CU021.
+ * para los casos de uso CU020, CU021, CU022, CU023 y CU033.
  *
  * @author Caraballo, Lucas
  * @author Causero, Alejo
@@ -200,6 +200,52 @@ public class GestorPregunta {
     }
 
     /**
+     * Modifica los datos de una pregunta existente (CU022).
+     * La competencia y el factor son de solo lectura: se conservan los de la pregunta guardada aunque el DTO
+     * traiga otros. Se validan TODAS las omisiones y TODAS las longitudes excedidas juntas (flujos 2.A y 2.B),
+     * la suma de ponderaciones igual a 10 y que ninguna otra pregunta del factor tenga el mismo nombre o
+     * el mismo texto (flujo 2.C), aclarando cual de las dos validaciones no se supero.
+     * Los cuestionarios ya armados no cambian: guardan su propia copia de la pregunta.
+     *
+     * @param idPregunta identificador de la pregunta a modificar
+     * @param dto datos modificados provenientes de la capa de presentacion
+     * @return {@link PreguntaDTO} con la pregunta modificada
+     * @exception NegocioException si la pregunta no existe o alguna validacion falla
+     */
+    @Transactional
+    public PreguntaDTO modificarPregunta(int idPregunta, PreguntaDTO dto) {
+        Pregunta pregunta = obtenerPregunta(idPregunta);
+        validarDatosModificacion(dto);
+
+        OpcionRespuesta plantilla = gestorCompetencia.obtenerOpcionRespuestaPorId(dto.getIdOpcionRespuesta());
+        List<ItemRespuesta> itemsPonderados = construirYValidarItemsPonderados(plantilla, dto.getItems());
+        OpcionRespuesta opcionConfigurada = new OpcionRespuesta(
+                plantilla.getIdOpcion(), plantilla.getNombre(), itemsPonderados);
+        opcionConfigurada.setDescripcion(plantilla.getDescripcion());
+
+        String nombre = dto.getNombre().trim().toUpperCase();
+        String texto = dto.getTextoPregunta().trim().toUpperCase();
+        String descripcion = dto.getDescripcion() != null && !dto.getDescripcion().isBlank()
+                ? dto.getDescripcion().trim().toUpperCase() : null;
+
+        boolean nombreRepetido = daoFactory.getPreguntaDAO().existeNombreEnFactor(pregunta.getFactor(), nombre, idPregunta);
+        boolean textoRepetido = daoFactory.getPreguntaDAO().existeTextoEnFactor(pregunta.getFactor(), texto, idPregunta);
+        if (nombreRepetido || textoRepetido) {
+            String cual = nombreRepetido && textoRepetido ? "el mismo nombre y la misma pregunta"
+                    : nombreRepetido ? "el mismo nombre" : "la misma pregunta";
+            throw new NegocioException("Ya existe una pregunta con " + cual
+                    + " para la competencia y el factor de esta pregunta.");
+        }
+
+        pregunta.setNombre(nombre);
+        pregunta.setTextoPregunta(texto);
+        pregunta.setDescripcion(descripcion);
+        pregunta.setOpcionDeRespuesta(opcionConfigurada);
+        modificarPregunta(pregunta);
+        return convertirADTO(pregunta);
+    }
+
+    /**
      * Actualiza una pregunta existente en el sistema.
      *
      * @param p entidad {@link Pregunta} con los datos modificados
@@ -327,6 +373,46 @@ public class GestorPregunta {
         }
         if (!errores.isEmpty()) {
             throw new NegocioException("Faltan completar los siguientes campos obligatorios: " + String.join(", ", errores));
+        }
+    }
+
+    /**
+     * Validaciones del CU022: junta TODAS las omisiones (2.A) y TODOS los campos que exceden su longitud
+     * (2.B) en un solo mensaje. La competencia y el factor no se validan porque son de solo lectura.
+     */
+    private void validarDatosModificacion(PreguntaDTO dto) {
+        if (dto == null) {
+            throw new NegocioException("Los datos de la pregunta son obligatorios.");
+        }
+        List<String> omitidos = new ArrayList<>();
+        List<String> largos = new ArrayList<>();
+        revisarCampo(dto.getNombre(), "Nombre de Pregunta", 120, true, omitidos, largos);
+        revisarCampo(dto.getTextoPregunta(), "Pregunta", 500, true, omitidos, largos);
+        revisarCampo(dto.getDescripcion(), "Descripcion", 500, false, omitidos, largos);
+        if (dto.getIdOpcionRespuesta() <= 0) {
+            omitidos.add("Opcion de Respuesta");
+        }
+
+        List<String> partes = new ArrayList<>();
+        if (!omitidos.isEmpty()) {
+            partes.add("Faltan completar los siguientes campos obligatorios: " + String.join(", ", omitidos) + ".");
+        }
+        if (!largos.isEmpty()) {
+            partes.add("Los siguientes campos exceden su longitud maxima: " + String.join(", ", largos) + ".");
+        }
+        if (!partes.isEmpty()) {
+            throw new NegocioException(String.join(" ", partes));
+        }
+    }
+
+    private static void revisarCampo(String valor, String campo, int maximo, boolean obligatorio,
+                                     List<String> omitidos, List<String> largos) {
+        if (valor == null || valor.isBlank()) {
+            if (obligatorio) {
+                omitidos.add(campo);
+            }
+        } else if (valor.trim().length() > maximo) {
+            largos.add(campo + " (maximo " + maximo + " caracteres)");
         }
     }
 

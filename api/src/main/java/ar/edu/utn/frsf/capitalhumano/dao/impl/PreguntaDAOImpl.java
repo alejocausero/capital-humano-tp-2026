@@ -158,6 +158,41 @@ public class PreguntaDAOImpl implements PreguntaDAO {
     }
 
     /**
+     * Verifica si otra pregunta activa del mismo factor ya usa el nombre indicado (CU022).
+     *
+     * @param factor factor de la pregunta
+     * @param nombre nombre propuesto
+     * @param idExcluida pregunta que se modifica, que no cuenta como duplicado
+     * @return {@code true} si otra pregunta del factor tiene ese nombre
+     */
+    @Override
+    public boolean existeNombreEnFactor(Factor factor, String nombre, int idExcluida) {
+        return existeEnFactor("nombre", factor, nombre, idExcluida);
+    }
+
+    /**
+     * Verifica si otra pregunta activa del mismo factor ya usa el texto indicado (CU022).
+     *
+     * @param factor factor de la pregunta
+     * @param textoPregunta texto propuesto
+     * @param idExcluida pregunta que se modifica, que no cuenta como duplicado
+     * @return {@code true} si otra pregunta del factor tiene ese texto
+     */
+    @Override
+    public boolean existeTextoEnFactor(Factor factor, String textoPregunta, int idExcluida) {
+        return existeEnFactor("texto_pregunta", factor, textoPregunta, idExcluida);
+    }
+
+    /** La columna sale de los dos metodos de arriba, nunca del usuario. */
+    private boolean existeEnFactor(String columna, Factor factor, String valor, int idExcluida) {
+        String sql = "SELECT COUNT(*) FROM pregunta WHERE eliminado = FALSE AND id_factor = ? AND id_pregunta <> ? "
+                + "AND UPPER(TRIM(" + columna + ")) = UPPER(TRIM(?))";
+        Integer count = jdbcTemplate.queryForObject(
+                sql, Integer.class, factor.getIdFactor(), idExcluida, valor != null ? valor : "");
+        return count != null && count > 0;
+    }
+
+    /**
      * Cuenta la cantidad de preguntas activas asociadas a un factor especifico.
      *
      * @param idFactor identificador del factor
