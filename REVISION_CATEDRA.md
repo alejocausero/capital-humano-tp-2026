@@ -29,24 +29,35 @@
 
 ## 1. 🔴 Defectos en lo ya implementado (corregir antes que nada)
 
-### 1.1 CU026: se puede saltear o reescribir bloques del cuestionario
+> **Estado al 25/11/2026:** corregidos 1.1 a 1.6. El 1.7 está resuelto en parte: ya existe la tabla `auditoria` y la baja de preguntas
+> deja su registro en la misma transacción, pero hasta implementar el CU001 el usuario que se guarda es fijo (`CONSULTOR`).
+> Cómo se resolvió cada uno:
+> - **1.1:** el servidor sólo acepta el bloque pendiente, nunca reescribe respuestas y no finaliza con preguntas sin responder. El 6.A ahora dice qué preguntas faltan (por letra).
+> - **1.2:** al autenticarse, el candidato recibe un token de sesión (en la base se guarda sólo su hash SHA-256). Sin ese token, los endpoints del cuestionario responden 401.
+> - **1.3:** al armar el cuestionario se guarda una copia del texto, las opciones y las ponderaciones (`cuestionario_pregunta` y `cuestionario_pregunta_item`), y el cuestionario se reconstruye desde esa copia.
+> - **1.4:** `@Transactional` en todos los métodos de los gestores que escriben (en el CU026 con `noRollbackFor` para que el vencimiento quede registrado aunque se informe un error).
+> - **1.5:** la clave lleva siempre al menos una letra y un dígito.
+> - **1.6:** nueva columna `cuestionario.fecha_cambio_estado`; `ultimo_ingreso` sólo cambia cuando el candidato ingresa.
+> - **Para levantar el sistema:** el esquema cambió, así que hay que recargar la base con `scripts\iniciar-entorno.ps1 -ResetDb`.
+
+### 1.1 ✅ CU026: se puede saltear o reescribir bloques del cuestionario
 `GestorEvaluacion.responderBloque` ([GestorEvaluacion.java:507](api/src/main/java/ar/edu/utn/frsf/capitalhumano/gestor/GestorEvaluacion.java:507)) acepta **cualquier** número de bloque que mande el cliente:
 - Si se manda `bloque = totalBloques` sin haber respondido los anteriores, el cuestionario **se finaliza como "Completo" con preguntas sin responder**, y el puntaje se calcula con respuestas faltantes.
 - Si se manda un bloque ya respondido, `Cuestionario.agregarRespuesta` ([Cuestionario.java:287](api/src/main/java/ar/edu/utn/frsf/capitalhumano/model/Cuestionario.java:287)) **reemplaza** la respuesta anterior. El enunciado dice explícitamente: *"Una vez que un candidato completa un bloque no puede regresar a modificar alguna pregunta del mismo"*.
 - **Corrección:** validar en el servidor que `bloque == calcularBloquePendiente(cuest)`, y rechazar respuestas a preguntas que ya tienen respuesta. Al finalizar, usar `hayPreguntasSinResponder` (hoy es código muerto, ver 4.6) como control final.
 
-### 1.2 CU026: cualquiera puede responder el cuestionario de otro (IDOR)
+### 1.2 ✅ CU026: cualquiera puede responder el cuestionario de otro (IDOR)
 Los endpoints `/{idEvaluacion}/cuestionario`, `/aceptar-instrucciones` y `/responder-bloque` ([EvaluacionController.java](api/src/main/java/ar/edu/utn/frsf/capitalhumano/controller/EvaluacionController.java)) **sólo piden el id de la evaluación**. La autenticación con documento y clave se hace una vez y después no se vuelve a exigir nada: con un id secuencial (1, 2, 3…) se puede abrir y contestar el cuestionario de cualquier candidato.
 - **Corrección:** al autenticar, emitir un token de sesión del candidato (JWT o un token opaco guardado en la tabla) y exigirlo en cada llamada, verificando que corresponda a esa evaluación.
 
-### 1.3 Borrar una pregunta rompe los cuestionarios en curso y pierde respuestas
+### 1.3 ✅ Borrar una pregunta rompe los cuestionarios en curso y pierde respuestas
 - `CuestionarioDAOImpl.cargarPreguntasYRespuestas` ([CuestionarioDAOImpl.java:194](api/src/main/java/ar/edu/utn/frsf/capitalhumano/dao/impl/CuestionarioDAOImpl.java:194)) recarga cada pregunta con `preguntaDAO.buscarPorId`, que **filtra `eliminado = FALSE`**. Si se da de baja (CU023) una pregunta que ya estaba en un cuestionario, esa pregunta **desaparece del cuestionario**.
 - Encima, `sincronizarPreguntasYRespuestas` ([CuestionarioDAOImpl.java:224](api/src/main/java/ar/edu/utn/frsf/capitalhumano/dao/impl/CuestionarioDAOImpl.java:224)) hace `DELETE` + reinserción de **todas** las preguntas y respuestas en cada bloque. Al guardar el siguiente bloque, la respuesta a esa pregunta **se borra físicamente de la base**.
 - Lo mismo pasa con `PreguntaDAOImpl.actualizar` (pensado para CU022): borra y regenera las ponderaciones, y **cambia retroactivamente el puntaje** de cuestionarios ya respondidos si se recalculan.
 - Esto viola el requerimiento especial del CU025: *"se debe garantizar que los cuestionarios generados para los candidatos se basen en el mismo modelo (competencias, factores, preguntas, opciones de respuestas)"*.
 - **Corrección:** al armar el cuestionario, guardar una **copia (snapshot)** del texto de la pregunta, las opciones y sus ponderaciones en `cuestionario_pregunta` y `respuesta_completada`, y que el cálculo use esa copia y no las tablas vivas. Como mínimo, el DAO del cuestionario tiene que leer las preguntas **sin** filtrar `eliminado`.
 
-### 1.4 Ninguna operación es transaccional
+### 1.4 ✅ Ninguna operación es transaccional
 No hay ni un `@Transactional`. Operaciones que tocan varias tablas pueden quedar a medias si algo falla:
 - `altaPregunta`: inserta `pregunta` y después cada `pregunta_item_ponderacion`. Si falla la segunda inserción, queda una pregunta sin ponderaciones.
 - `iniciarEvaluacion` (CU025): recorre candidatos y por cada uno actualiza al candidato, inserta la evaluación e inserta el cuestionario. Si falla en el tercero, los dos primeros quedan evaluados y el usuario ve un error.
@@ -54,15 +65,15 @@ No hay ni un `@Transactional`. Operaciones que tocan varias tablas pueden quedar
 - `finalizarEvaluacion`, `emitirOrdenMerito`, `tiempoAgotado`: varias escrituras sin atomicidad.
 - **Corrección:** `@Transactional` en los métodos públicos de los gestores que escriben (y `readOnly = true` en los de lectura).
 
-### 1.5 CU025: la clave puede no tener letras y dígitos
+### 1.5 ✅ CU025: la clave puede no tener letras y dígitos
 [GestorEvaluacion.java:751](api/src/main/java/ar/edu/utn/frsf/capitalhumano/gestor/GestorEvaluacion.java:751) sortea 8 caracteres de un alfabeto mixto, pero **no garantiza** que haya al menos una letra y al menos un dígito, como exige el requerimiento especial (*"deberán contener letras y dígitos"*). Con 24 letras y 8 dígitos, la clave sale sin dígitos aproximadamente 1 de cada 10 veces.
 - **Corrección:** forzar al menos una letra y un dígito y mezclar. Agregar un test que genere 10.000 claves y verifique la regla.
 
-### 1.6 CU026/CU028: "Último ingreso" queda pisado con la fecha del cambio de estado
+### 1.6 ✅ CU026/CU028: "Último ingreso" queda pisado con la fecha del cambio de estado
 `tiempoAgotado` ([GestorEvaluacion.java:616](api/src/main/java/ar/edu/utn/frsf/capitalhumano/gestor/GestorEvaluacion.java:616)) guarda la fecha y hora del paso a "Incompleto" o "Sin Contestar" en `ultimo_ingreso`. El CU026 (1.A.1 y 1.B.1) y el CU032 piden registrar **la fecha y hora del cambio de estado**, y el CU028 muestra "Último ingreso" para los incompletos. Hoy el reporte muestra como último ingreso un momento en que el candidato **no ingresó**.
 - **Corrección:** agregar la columna `fecha_cambio_estado` (o una tabla de historial de estados) y no tocar `ultimo_ingreso`.
 
-### 1.7 CU023: falta el registro de auditoría
+### 1.7 🟡 CU023: falta el registro de auditoría (resuelto en parte)
 El requerimiento especial del CU023 dice: *"Se debe generar un registro de auditoría indicando el usuario que eliminó la pregunta y fecha y hora de dicha eliminación"*. No existe tabla de auditoría ni usuario autenticado. Lo mismo exigen las bajas de puestos, competencias, factores y opciones (CU011, CU015, CU019, CU031). Depende de CU001 (sección 6).
 
 ---
