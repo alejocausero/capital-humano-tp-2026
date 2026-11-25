@@ -365,6 +365,148 @@ class GestorPreguntaTest {
     // ------------------------------------------------------------------ CU023
 
     @Nested
+    @DisplayName("Modificar pregunta (CU022)")
+    class Modificar {
+
+        private Pregunta existente;
+
+        @BeforeEach
+        void prepararPreguntaExistente() {
+            existente = pregunta(7, "WBS ALCANCE");
+            existente.setDescripcion("DESCRIPCION ORIGINAL");
+            when(preguntaDAO.buscarPorId(7)).thenReturn(existente);
+        }
+
+        private PreguntaDTO cambios() {
+            PreguntaDTO dto = new PreguntaDTO();
+            dto.setNombre(" wbs alcance v2 ");
+            dto.setTextoPregunta("la wbs define el alcance?");
+            dto.setDescripcion("  ");
+            dto.setIdOpcionRespuesta(5);
+            dto.setItems(items(4, 6));
+            return dto;
+        }
+
+        @Test
+        @DisplayName("actualiza en mayusculas, con las ponderaciones nuevas y sin descripcion si viene en blanco")
+        void modificaLaPregunta() {
+            PreguntaDTO resultado = gestor.modificarPregunta(7, cambios());
+
+            ArgumentCaptor<Pregunta> captor = ArgumentCaptor.forClass(Pregunta.class);
+            verify(preguntaDAO).actualizar(captor.capture());
+            Pregunta guardada = captor.getValue();
+            assertEquals(7, guardada.getIdPregunta());
+            assertEquals("WBS ALCANCE V2", guardada.getNombre());
+            assertEquals("LA WBS DEFINE EL ALCANCE?", guardada.getTextoPregunta());
+            assertNull(guardada.getDescripcion());
+            assertEquals(List.of(4.0, 6.0), guardada.getOpcionDeRespuesta().getItems().stream()
+                    .map(ItemRespuesta::getPonderacion).toList());
+            assertEquals("WBS ALCANCE V2", resultado.getNombre());
+        }
+
+        @Test
+        @DisplayName("la competencia y el factor son de solo lectura: ignora los que mande el cliente")
+        void competenciaYFactorDeSoloLectura() {
+            PreguntaDTO dto = cambios();
+            dto.setIdCompetencia(2);
+            dto.setIdFactor(20);
+
+            gestor.modificarPregunta(7, dto);
+
+            ArgumentCaptor<Pregunta> captor = ArgumentCaptor.forClass(Pregunta.class);
+            verify(preguntaDAO).actualizar(captor.capture());
+            assertSame(alcance, captor.getValue().getFactor());
+            verify(gestorCompetencia, never()).obtenerFactorPorId(anyInt());
+        }
+
+        @Test
+        @DisplayName("controla duplicados excluyendo a la propia pregunta")
+        void duplicadoExcluyeLaPropia() {
+            gestor.modificarPregunta(7, cambios());
+
+            verify(preguntaDAO).existeNombreEnFactor(alcance, "WBS ALCANCE V2", 7);
+            verify(preguntaDAO).existeTextoEnFactor(alcance, "LA WBS DEFINE EL ALCANCE?", 7);
+        }
+
+        @Test
+        @DisplayName("2.C: aclara que el nombre ya existe y no guarda")
+        void nombreDuplicado() {
+            when(preguntaDAO.existeNombreEnFactor(any(), anyString(), anyInt())).thenReturn(true);
+
+            NegocioException ex = assertThrows(NegocioException.class, () -> gestor.modificarPregunta(7, cambios()));
+            assertTrue(ex.getMessage().contains("con el mismo nombre para"));
+            verify(preguntaDAO, never()).actualizar(any());
+        }
+
+        @Test
+        @DisplayName("2.C: aclara que el texto de la pregunta ya existe")
+        void textoDuplicado() {
+            when(preguntaDAO.existeTextoEnFactor(any(), anyString(), anyInt())).thenReturn(true);
+
+            NegocioException ex = assertThrows(NegocioException.class, () -> gestor.modificarPregunta(7, cambios()));
+            assertTrue(ex.getMessage().contains("con la misma pregunta para"));
+        }
+
+        @Test
+        @DisplayName("2.C: aclara cuando se repiten el nombre y el texto")
+        void nombreYTextoDuplicados() {
+            when(preguntaDAO.existeNombreEnFactor(any(), anyString(), anyInt())).thenReturn(true);
+            when(preguntaDAO.existeTextoEnFactor(any(), anyString(), anyInt())).thenReturn(true);
+
+            NegocioException ex = assertThrows(NegocioException.class, () -> gestor.modificarPregunta(7, cambios()));
+            assertTrue(ex.getMessage().contains("el mismo nombre y la misma pregunta"));
+        }
+
+        @Test
+        @DisplayName("2.A: lista TODAS las omisiones juntas")
+        void todasLasOmisiones() {
+            PreguntaDTO dto = new PreguntaDTO();
+            dto.setNombre(" ");
+
+            NegocioException ex = assertThrows(NegocioException.class, () -> gestor.modificarPregunta(7, dto));
+            assertTrue(ex.getMessage().contains("Nombre de Pregunta, Pregunta, Opcion de Respuesta"));
+            verify(preguntaDAO, never()).actualizar(any());
+        }
+
+        @Test
+        @DisplayName("2.B: lista TODOS los campos que exceden su longitud, junto con las omisiones")
+        void todasLasLongitudes() {
+            PreguntaDTO dto = cambios();
+            dto.setNombre("N".repeat(121));
+            dto.setTextoPregunta(" ");
+            dto.setDescripcion("D".repeat(501));
+
+            NegocioException ex = assertThrows(NegocioException.class, () -> gestor.modificarPregunta(7, dto));
+            assertTrue(ex.getMessage().contains("obligatorios: Pregunta."));
+            assertTrue(ex.getMessage().contains("Nombre de Pregunta (maximo 120 caracteres), Descripcion (maximo 500 caracteres)"));
+        }
+
+        @Test
+        @DisplayName("rechaza ponderaciones que no suman 10")
+        void sumaDistintaDeDiez() {
+            PreguntaDTO dto = cambios();
+            dto.setItems(items(4, 4));
+
+            NegocioException ex = assertThrows(NegocioException.class, () -> gestor.modificarPregunta(7, dto));
+            assertTrue(ex.getMessage().contains("exactamente 10"));
+            verify(preguntaDAO, never()).actualizar(any());
+        }
+
+        @Test
+        @DisplayName("informa si la pregunta no existe")
+        void preguntaInexistente() {
+            assertThrows(NegocioException.class, () -> gestor.modificarPregunta(99, cambios()));
+            verify(preguntaDAO, never()).actualizar(any());
+        }
+
+        @Test
+        @DisplayName("rechaza datos nulos")
+        void datosNulos() {
+            assertThrows(NegocioException.class, () -> gestor.modificarPregunta(7, null));
+        }
+    }
+
+    @Nested
     @DisplayName("Dar de baja pregunta (CU023)")
     class Baja {
 
