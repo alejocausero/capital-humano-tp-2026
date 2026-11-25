@@ -9,6 +9,7 @@ import ar.edu.utn.frsf.capitalhumano.model.Factor;
 import ar.edu.utn.frsf.capitalhumano.model.ItemRespuesta;
 import ar.edu.utn.frsf.capitalhumano.model.OpcionRespuesta;
 import ar.edu.utn.frsf.capitalhumano.model.Pregunta;
+import ar.edu.utn.frsf.capitalhumano.model.RegistroAuditoria;
 import jakarta.annotation.PostConstruct;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -39,6 +40,7 @@ public class GestorPregunta {
 
     private static final double SUMA_PONDERACIONES_REQUERIDA = 10.0;
     private static final double TOLERANCIA_DECIMALES = 0.001;
+    private static final String ENTIDAD_AUDITORIA = "PREGUNTA";
 
     private static GestorPregunta instancia;
     private final DAOFactory daoFactory;
@@ -208,15 +210,26 @@ public class GestorPregunta {
     }
 
     /**
-     * Realiza la baja logica de una pregunta a partir de su identificador.
+     * Realiza la baja logica de una pregunta a partir de su identificador y deja el registro de
+     * auditoria con el usuario y la fecha y hora de la eliminacion (requerimiento especial del CU023).
+     * La baja y la auditoria se hacen en la misma transaccion: no hay baja sin registro.
      *
      * @param idPregunta identificador de la pregunta a eliminar
-     * @exception NegocioException si la pregunta no existe
+     * @param usuario usuario que realiza la baja
+     * @return la pregunta dada de baja
+     * @exception NegocioException si la pregunta no existe o no se indico el usuario
      */
     @Transactional
-    public void bajaPregunta(int idPregunta) {
+    public Pregunta bajaPregunta(int idPregunta, String usuario) {
+        if (usuario == null || usuario.isBlank()) {
+            throw new NegocioException("No se pudo identificar al usuario que realiza la baja.");
+        }
         Pregunta p = obtenerPregunta(idPregunta);
         bajaPregunta(p);
+        daoFactory.getAuditoriaDAO().registrar(new RegistroAuditoria(
+                usuario.trim().toUpperCase(), RegistroAuditoria.ACCION_BAJA, ENTIDAD_AUDITORIA,
+                String.valueOf(p.getIdPregunta()), "Baja de la pregunta " + p.getNombre()));
+        return p;
     }
 
     /**

@@ -33,6 +33,7 @@ public class DAOFactory {
     private final EvaluacionDAO evaluacionDAO;
     private final ResultadoEvaluacionDAO resultadoEvaluacionDAO;
     private final OrdenMeritoDAO ordenMeritoDAO;
+    private final AuditoriaDAO auditoriaDAO;
 
     /**
      * Constructor con inyeccion de todas las implementaciones DAO gestionadas por Spring.
@@ -48,6 +49,7 @@ public class DAOFactory {
      * @param evaluacionDAO implementacion de {@link EvaluacionDAO}
      * @param resultadoEvaluacionDAO implementacion de {@link ResultadoEvaluacionDAO}
      * @param ordenMeritoDAO implementacion de {@link OrdenMeritoDAO}
+     * @param auditoriaDAO implementacion de {@link AuditoriaDAO}
      */
     public DAOFactory(EmpresaDAO empresaDAO,
                       CandidatoDAO candidatoDAO,
@@ -59,7 +61,8 @@ public class DAOFactory {
                       CuestionarioDAO cuestionarioDAO,
                       EvaluacionDAO evaluacionDAO,
                       ResultadoEvaluacionDAO resultadoEvaluacionDAO,
-                      OrdenMeritoDAO ordenMeritoDAO) {
+                      OrdenMeritoDAO ordenMeritoDAO,
+                      AuditoriaDAO auditoriaDAO) {
         this.empresaDAO = empresaDAO;
         this.candidatoDAO = candidatoDAO;
         this.puestoDAO = puestoDAO;
@@ -71,6 +74,7 @@ public class DAOFactory {
         this.evaluacionDAO = evaluacionDAO;
         this.resultadoEvaluacionDAO = resultadoEvaluacionDAO;
         this.ordenMeritoDAO = ordenMeritoDAO;
+        this.auditoriaDAO = auditoriaDAO;
     }
 
     /**
@@ -170,5 +174,14 @@ public class DAOFactory {
      */
     public OrdenMeritoDAO getOrdenMeritoDAO() {
         return ordenMeritoDAO;
+    }
+
+    /**
+     * Obtiene el DAO de auditoria.
+     *
+     * @return implementacion de {@link AuditoriaDAO}
+     */
+    public AuditoriaDAO getAuditoriaDAO() {
+        return auditoriaDAO;
     }
 }

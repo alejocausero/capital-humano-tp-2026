@@ -1,5 +1,6 @@
 package ar.edu.utn.frsf.capitalhumano.gestor;
 
+import ar.edu.utn.frsf.capitalhumano.dao.AuditoriaDAO;
 import ar.edu.utn.frsf.capitalhumano.dao.DAOFactory;
 import ar.edu.utn.frsf.capitalhumano.dao.PreguntaDAO;
 import ar.edu.utn.frsf.capitalhumano.dto.ItemRespuestaDTO;
@@ -10,6 +11,7 @@ import ar.edu.utn.frsf.capitalhumano.model.Factor;
 import ar.edu.utn.frsf.capitalhumano.model.ItemRespuesta;
 import ar.edu.utn.frsf.capitalhumano.model.OpcionRespuesta;
 import ar.edu.utn.frsf.capitalhumano.model.Pregunta;
+import ar.edu.utn.frsf.capitalhumano.model.RegistroAuditoria;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -31,6 +33,7 @@ import static org.mockito.Mockito.*;
 class GestorPreguntaTest {
 
     private PreguntaDAO preguntaDAO;
+    private AuditoriaDAO auditoriaDAO;
     private GestorCompetencia gestorCompetencia;
     private GestorPregunta gestor;
 
@@ -45,6 +48,8 @@ class GestorPreguntaTest {
         preguntaDAO = mock(PreguntaDAO.class);
         DAOFactory daoFactory = mock(DAOFactory.class);
         when(daoFactory.getPreguntaDAO()).thenReturn(preguntaDAO);
+        auditoriaDAO = mock(AuditoriaDAO.class);
+        when(daoFactory.getAuditoriaDAO()).thenReturn(auditoriaDAO);
         gestorCompetencia = mock(GestorCompetencia.class);
         gestor = new GestorPregunta(daoFactory, gestorCompetencia);
 
@@ -364,20 +369,40 @@ class GestorPreguntaTest {
     class Baja {
 
         @Test
-        @DisplayName("elimina la pregunta encontrada")
+        @DisplayName("elimina la pregunta encontrada y registra la auditoria con usuario, fecha y hora")
         void bajaCorrecta() {
             Pregunta p = pregunta(100, "WBS");
             when(preguntaDAO.buscarPorId(100)).thenReturn(p);
-            gestor.bajaPregunta(100);
+
+            assertSame(p, gestor.bajaPregunta(100, "jperez"));
+
             verify(preguntaDAO).eliminar(p);
+            ArgumentCaptor<RegistroAuditoria> registro = ArgumentCaptor.forClass(RegistroAuditoria.class);
+            verify(auditoriaDAO).registrar(registro.capture());
+            assertEquals("JPEREZ", registro.getValue().getUsuario());
+            assertEquals(RegistroAuditoria.ACCION_BAJA, registro.getValue().getAccion());
+            assertEquals("PREGUNTA", registro.getValue().getEntidad());
+            assertEquals("100", registro.getValue().getIdEntidad());
+            assertNotNull(registro.getValue().getFechaHora());
+        }
+
+        @Test
+        @DisplayName("sin usuario no da de baja: la auditoria es obligatoria")
+        void bajaSinUsuario() {
+            when(preguntaDAO.buscarPorId(100)).thenReturn(pregunta(100, "WBS"));
+            assertThrows(NegocioException.class, () -> gestor.bajaPregunta(100, null));
+            assertThrows(NegocioException.class, () -> gestor.bajaPregunta(100, " "));
+            verify(preguntaDAO, never()).eliminar(any());
+            verifyNoInteractions(auditoriaDAO);
         }
 
         @Test
         @DisplayName("no elimina nada si la pregunta no existe")
         void bajaInexistente() {
             when(preguntaDAO.buscarPorId(7)).thenReturn(null);
-            assertThrows(NegocioException.class, () -> gestor.bajaPregunta(7));
+            assertThrows(NegocioException.class, () -> gestor.bajaPregunta(7, "jperez"));
             verify(preguntaDAO, never()).eliminar(any());
+            verifyNoInteractions(auditoriaDAO);
         }
     }
 

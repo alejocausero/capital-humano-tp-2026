@@ -36,6 +36,9 @@ import java.util.List;
 @Tag(name = "Preguntas (CU020 / CU021)", description = "Gestion, busqueda, alta y generacion asistida por IA de preguntas")
 public class PreguntaController {
 
+    /** Usuario que se registra en la auditoria mientras no exista el CU001 (Autenticar usuario). */
+    static final String USUARIO_SIN_AUTENTICACION = "CONSULTOR";
+
     private final GestorPregunta gestorPregunta;
 
     /**
@@ -114,7 +117,9 @@ public class PreguntaController {
     @DeleteMapping("/{id}")
     @Operation(summary = "Eliminar pregunta", description = "Elimina logicamente una pregunta del catalogo")
     public ResponseEntity<MensajeDTO> eliminarPregunta(@PathVariable int id) {
-        gestorPregunta.bajaPregunta(id);
+        // Provisorio hasta implementar el CU001: no hay usuario autenticado, se registra el perfil.
+        // Con el CU001, el usuario sale de la sesion del consultor.
+        gestorPregunta.bajaPregunta(id, USUARIO_SIN_AUTENTICACION);
         return ResponseEntity.ok(new MensajeDTO(HttpStatus.OK.value(), true, "La pregunta ha sido eliminada del sistema."));
     }
 }
