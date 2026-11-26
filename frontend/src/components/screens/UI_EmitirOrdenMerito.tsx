@@ -170,10 +170,10 @@ export function UI_EmitirOrdenMerito() {
                 <input id="cod" type="text" className="upper mono" value={codigo} onChange={enMayusculas(setCodigo)} placeholder="Código" />
               </Campo>
             </div>
-            <div className="row between">
-              <ErrorCampo texto={errCriterio} />
-              <span />
-              <button className="btn pri" type="submit" disabled={ocupado}><Icon name="search" />Buscar</button>
+            {/* El mensaje ocupa el espacio libre y el botón Buscar queda fijo a la derecha, haya o no error. */}
+            <div className="row" style={{ flexWrap: 'nowrap' }}>
+              <div style={{ flex: 1, minWidth: 0 }}><ErrorCampo texto={errCriterio} /></div>
+              <button style={{ flexShrink: 0 }} className="btn pri" type="submit" disabled={ocupado}><Icon name="search" />Buscar</button>
             </div>
           </form>
           <Alerta msg={msg} />
