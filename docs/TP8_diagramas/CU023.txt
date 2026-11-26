@@ -1,0 +1,82 @@
+@startuml
+skinparam style strictuml
+skinparam sequenceMessageAlign center
+
+' CU023 - Dar de baja Pregunta (agregado en la revision final del TP8)
+' Se invoca desde CU020 (Flujo 5.B) con la pregunta seleccionada en la grilla.
+'  - La baja es logica (pregunta.eliminado = TRUE).
+'  - Requerimiento especial: se registra la auditoria con el usuario y la fecha y hora de la baja.
+'  - La baja y el registro de auditoria se hacen en la misma transaccion: no hay baja sin registro.
+'  - Los cuestionarios ya armados no cambian: guardan su propia copia de la pregunta.
+
+actor "Consultor" as consultor
+participant "UI_GestionPreguntas" as uiGestion
+participant "UI_BajaPregunta" as ui
+participant "GestorPregunta" as gestor
+participant "DAOFactory" as factory
+participant "PreguntaDAO" as dao
+participant "AuditoriaDAO" as daoAud
+
+uiGestion -> ui : <<create>>(preguntaDTO)
+activate ui
+ui -> ui : mostrar()
+ui --> consultor : "Los datos de la pregunta <nombre> serán eliminados del sistema"\nbotones ELIMINAR y CANCELAR
+
+alt El actor presiona "CANCELAR" (Flujo 3.A)
+    consultor -> ui : Presiona "CANCELAR"
+    ui -> ui : cancelar()
+    ui --> uiGestion : void
+    deactivate ui
+
+else El actor presiona "ELIMINAR" (Paso 3)
+    consultor -> ui : Presiona "ELIMINAR"
+    activate ui
+    ui -> ui : confirmarEliminacion()
+    ui -> gestor : bajaPregunta(idPregunta, usuario)
+    activate gestor
+
+    gestor -> gestor : validar que se conoce el usuario
+
+    gestor -> gestor : obtenerPregunta(idPregunta)
+    activate gestor
+    gestor -> factory : getPreguntaDAO()
+    factory --> gestor : preguntaDAO
+    gestor -> dao : buscarPorId(idPregunta)
+    activate dao
+    dao --> gestor : Pregunta
+    deactivate dao
+    deactivate gestor
+
+    alt La pregunta no existe
+        gestor --> ui : NegocioException("No se encontró la pregunta")
+        ui --> consultor : Muestra el mensaje de error
+
+    else La pregunta existe
+        gestor -> dao : eliminar(pregunta)
+        activate dao
+        note right of dao : Baja lógica:\npregunta.eliminado = TRUE
+        dao --> gestor : void
+        deactivate dao
+
+        create "registro : RegistroAuditoria" as registro
+        gestor -> registro : <<create>>(usuario, "BAJA", "PREGUNTA", idPregunta, detalle)
+        note right of registro : fechaHora = fecha y hora actuales
+
+        gestor -> factory : getAuditoriaDAO()
+        factory --> gestor : auditoriaDAO
+        gestor -> daoAud : registrar(registro)
+        activate daoAud
+        daoAud --> gestor : void
+        deactivate daoAud
+
+        gestor --> ui : Pregunta dada de baja
+        deactivate gestor
+        ui --> consultor : "Los datos de la pregunta <nombre> han sido eliminados del sistema."
+        consultor -> ui : Presiona cualquier tecla (Paso 4)
+        ui -> ui : cerrar()
+        ui --> uiGestion : void
+        deactivate ui
+        uiGestion -> uiGestion : actualizar()
+    end
+end
+@enduml

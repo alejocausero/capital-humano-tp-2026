@@ -1,0 +1,113 @@
+@startuml
+skinparam style strictuml
+skinparam sequenceMessageAlign center
+
+' CU022 - Modificar Pregunta (agregado en la revision final del TP8)
+' Se invoca desde CU020 (Flujo 5.A) con la pregunta seleccionada en la grilla.
+'  - Competencia y Factor son de solo lectura.
+'  - Las omisiones y los campos que exceden su longitud se informan todos juntos (2.A y 2.B).
+'  - El duplicado se controla por nombre y por texto dentro del factor, excluyendo la propia
+'    pregunta, y el mensaje aclara cual de los dos choco (2.C, foco en Nombre).
+'  - Los cuestionarios ya armados no cambian: guardan su propia copia de la pregunta.
+
+actor "Consultor" as consultor
+participant "UI_GestionPreguntas" as uiGestion
+participant "UI_ModificarPregunta" as ui
+participant "GestorPregunta" as gestor
+participant "GestorCompetencia" as gestorComp
+participant "PreguntaDAO" as dao
+participant "OpcionRespuestaDAO" as daoOpc
+
+uiGestion -> ui : <<create>>(idPregunta)
+activate ui
+
+ui -> gestor : obtenerPreguntaDTO(idPregunta)
+activate gestor
+gestor -> dao : buscarPorId(idPregunta)
+activate dao
+dao --> gestor : Pregunta (con sus ítems y ponderaciones)
+deactivate dao
+gestor --> ui : PreguntaDTO
+deactivate gestor
+
+ui -> gestorComp : obtenerOpcionesRespuesta()
+activate gestorComp
+gestorComp -> daoOpc : buscarTodos()
+activate daoOpc
+daoOpc --> gestorComp : List<OpcionRespuesta>
+deactivate daoOpc
+gestorComp --> ui : List<OpcionRespuesta>
+deactivate gestorComp
+
+ui -> ui : mostrar()
+ui --> consultor : Presenta los datos de la pregunta: Competencia y Factor (solo lectura),\nNombre, Pregunta, Descripción, Opción de Respuesta y la grilla de ponderaciones
+
+alt El actor presiona "Cancelar"
+    consultor -> ui : Presiona "Cancelar"
+    ui -> ui : cancelar()
+    ui --> uiGestion : void
+    deactivate ui
+
+else El actor modifica los datos y presiona "Aceptar" (Paso 2)
+    consultor -> ui : Modifica los datos y presiona "Aceptar"
+    activate ui
+    ui -> ui : validarCampos()
+
+    alt Hay omisiones o campos que exceden su longitud (Flujos 2.A y 2.B)
+        ui -> ui : mostrarErrores()
+        ui --> consultor : Detalla TODAS las omisiones y los campos excedidos\ndebajo de cada campo, sin tapar campos ni botones
+
+    else Datos completos
+        ui -> gestor : modificarPregunta(idPregunta, preguntaDTO)
+        activate gestor
+        gestor -> gestor : obtenerPregunta(idPregunta)
+        gestor -> gestor : validarDatosModificacion(preguntaDTO)
+        note right of gestor : Repite en el servidor el control de\nomisiones y longitudes (2.A y 2.B)
+
+        gestor -> gestorComp : obtenerOpcionRespuestaPorId(idOpcion)
+        activate gestorComp
+        gestorComp -> daoOpc : buscarPorId(idOpcion)
+        activate daoOpc
+        daoOpc --> gestorComp : OpcionRespuesta
+        deactivate daoOpc
+        gestorComp --> gestor : OpcionRespuesta
+        deactivate gestorComp
+
+        gestor -> gestor : construirYValidarItemsPonderados(opcion, items)
+        note right of gestor : Ponderaciones mayores o iguales a 0\nque suman 10
+
+        gestor -> dao : existeNombreEnFactor(factor, nombre, idPregunta)
+        activate dao
+        dao --> gestor : boolean
+        deactivate dao
+        gestor -> dao : existeTextoEnFactor(factor, texto, idPregunta)
+        activate dao
+        dao --> gestor : boolean
+        deactivate dao
+
+        alt La pregunta ya existe para esa competencia y factor (Flujo 2.C)
+            gestor --> ui : NegocioException("Ya existe una pregunta con el mismo nombre / la misma pregunta")
+            ui -> ui : mostrarErrores()
+            ui --> consultor : Aclara qué validación no se superó y deja el foco en el campo Nombre
+
+        else Datos válidos
+            gestor -> gestor : pregunta.setNombre / setTextoPregunta / setDescripcion / setOpcionDeRespuesta
+            gestor -> gestor : modificarPregunta(pregunta)
+            activate gestor
+            gestor -> dao : actualizar(pregunta)
+            activate dao
+            note right of dao : Actualiza la pregunta y sus ponderaciones.\nLos cuestionarios ya armados usan su copia.
+            dao --> gestor : void
+            deactivate dao
+            deactivate gestor
+            gestor --> ui : PreguntaDTO
+            deactivate gestor
+            ui --> consultor : "La operación ha culminado con éxito" (Paso 3)
+            ui -> ui : cerrar()
+            ui --> uiGestion : void
+            deactivate ui
+            uiGestion -> uiGestion : actualizar()
+        end
+    end
+end
+@enduml

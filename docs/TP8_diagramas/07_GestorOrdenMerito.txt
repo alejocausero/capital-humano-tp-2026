@@ -1,0 +1,206 @@
+@startuml GestorOrdenMerito
+
+skinparam classAttributeIconSize 0
+
+'  INTERFACES
+interface Visible {
+  + mostrar() : void
+  + cerrar() : void
+  + actualizar() : void
+}
+
+interface Buscable {
+  + buscar() : List
+  + limpiarFiltros() : void
+}
+
+interface Validable {
+  + validarCampos() : boolean
+  + mostrarErrores() : void
+}
+
+interface Imprimible {
+  + imprimir() : void
+  + generarReporte() : Object
+}
+
+'  ENTIDADES
+class Empresa {
+  - idEmpresa : int
+  - nombre : String
+  + getIdEmpresa() : int
+  + getNombre() : String
+}
+
+class Puesto {
+  - codigo : String
+  - nombre : String
+  + getCodigo() : String
+  + getNombre() : String
+}
+
+class Candidato {
+  - nroCandidato : int
+  - nombre : String
+  - apellido : String
+  - tipoDocumento : String
+  - nroDocumento : String
+  + getNroCandidato() : int
+  + getNombre() : String
+  + getApellido() : String
+  + getTipoDocumento() : String
+  + getNroDocumento() : String
+}
+
+class Evaluacion {
+  - idEvaluacion : int
+  - fechaFinalizacion : Date
+  - estado : String
+  - candidato : Candidato
+  - puesto : Puesto
+  + getIdEvaluacion() : int
+  + getFechaFinalizacion() : Date
+  + getEstado() : String
+  + getCandidato() : Candidato
+  + getPuesto() : Puesto
+}
+
+class ResultadoEvaluacion {
+  - evaluacion : Evaluacion
+  - aprobado : boolean
+  - puntajeTotal : double
+  + getEvaluacion() : Evaluacion
+  + isAprobado() : boolean
+  + getPuntajeTotal() : double
+}
+
+class OrdenMerito {
+  - idOrden : int
+  - fechaEmision : Date
+  - emisor : String
+  - puesto : Puesto
+  - empresa : Empresa
+  - candidatosAprobados : List<ResultadoEvaluacion>
+  - candidatosNoAlcanzaron : List<ResultadoEvaluacion>
+  - candidatosIncompletos : List<Candidato>
+  + getIdOrden() : int
+  + getFechaEmision() : Date
+  + getEmisor() : String
+  + getPuesto() : Puesto
+  + getEmpresa() : Empresa
+  + getCandidatosAprobados() : List<ResultadoEvaluacion>
+  + getCandidatosNoAlcanzaron() : List<ResultadoEvaluacion>
+  + getCandidatosIncompletos() : List<Candidato>
+}
+
+'  GESTOR (Singleton)
+class GestorOrdenMerito <<Singleton>> {
+  - instancia : GestorOrdenMerito
+  - GestorOrdenMerito()
+  + getInstancia() : GestorOrdenMerito
+  + buscarPuestosConEvaluaciones(codigo : String, nombre : String, idEmpresa : Integer) : List<PuestoDTO>
+  + buscarPuestosConEvaluaciones(codigo : String, nombre : String, empresa : Empresa) : List<Puesto>
+  + obtenerEvaluacionesDePuestoDTO(codigoPuesto : String) : List<EvaluacionDTO>
+  + obtenerEvaluacionesDePuesto(p : Puesto) : List<Evaluacion>
+  + emitirOrdenMerito(codigoPuesto : String, idsEvaluaciones : List<Integer>, emisor : String) : OrdenMeritoDTO
+  + generarOrdenMerito(puesto : Puesto, evaluaciones : List<Evaluacion>) : OrdenMerito
+  - obtenerPuestoValido(codigoPuesto : String) : Puesto
+}
+
+' UI
+class UI_EmitirOrdenMerito {
+  + mostrar() : void
+  + cerrar() : void
+  + actualizar() : void
+  + buscar() : void
+  + limpiarFiltros() : void
+  + validarCampos() : boolean
+  + mostrarErrores() : void
+  + seleccionarTodas() : void
+  + emitirOrdenMerito() : void
+  + cancelar() : void
+  + mostrarErrorSinEvaluaciones() : void
+}
+
+class UI_ResultadoOrdenMerito {
+  + mostrar() : void
+  + cerrar() : void
+  + actualizar() : void
+  + imprimir() : void
+  + generarReporte() : Object
+  + cancelar() : void
+}
+
+'  IMPLEMENTACION DE INTERFACES
+UI_EmitirOrdenMerito ..|> Visible
+UI_EmitirOrdenMerito ..|> Buscable
+UI_EmitirOrdenMerito ..|> Validable
+UI_ResultadoOrdenMerito ..|> Visible
+UI_ResultadoOrdenMerito ..|> Imprimible
+
+'  ACCESO A DATOS (DAO)
+class DAOFactory {
+  + getEvaluacionDAO() : EvaluacionDAO
+  + getPuestoDAO() : PuestoDAO
+}
+
+interface EvaluacionDAO {
+  + buscarPorPuesto(p : Puesto) : List<Evaluacion>
+  + buscarCompletasPorPuesto(p : Puesto) : List<Evaluacion>
+}
+
+class EvaluacionDAOImpl {
+  + buscarPorPuesto(p : Puesto) : List<Evaluacion>
+  + buscarCompletasPorPuesto(p : Puesto) : List<Evaluacion>
+}
+
+interface PuestoDAO {
+  + buscarPorCodigo(codigo : String) : Puesto
+  + buscar(codigo : String, nombre : String, empresa : Empresa) : List<Puesto>
+}
+
+class PuestoDAOImpl {
+  + buscarPorCodigo(codigo : String) : Puesto
+  + buscar(codigo : String, nombre : String, empresa : Empresa) : List<Puesto>
+}
+
+'  DTO
+class OrdenMeritoDTO {
+  - nroCandidato : int
+  - apellido : String
+  - nombre : String
+  - puntajeTotal : double
+  - puesto : String
+  - posicion : int
+}
+
+'  RELACIONES
+OrdenMerito "0..*" --> "1" Puesto : para
+OrdenMerito "0..*" --> "1" Empresa : de
+OrdenMerito "1" *-- "0..*" ResultadoEvaluacion : incluye
+ResultadoEvaluacion "0..*" --> "1" Evaluacion : analiza
+Evaluacion "0..*" --> "1" Candidato : evalua a
+Evaluacion "0..*" --> "1" Puesto : para
+
+EvaluacionDAO ..> Evaluacion : usa
+PuestoDAO ..> Puesto : usa
+
+EvaluacionDAOImpl ..|> EvaluacionDAO
+PuestoDAOImpl ..|> PuestoDAO
+
+DAOFactory ..> EvaluacionDAO : crea
+DAOFactory ..> PuestoDAO : crea
+GestorOrdenMerito ..> DAOFactory : usa
+
+GestorOrdenMerito ..> OrdenMerito : usa
+GestorOrdenMerito ..> Evaluacion : usa
+GestorOrdenMerito ..> ResultadoEvaluacion : usa
+GestorOrdenMerito ..> OrdenMeritoDTO : crea / manipula
+
+UI_EmitirOrdenMerito ..> GestorOrdenMerito : usa
+UI_EmitirOrdenMerito ..> UI_ResultadoOrdenMerito : usa
+UI_ResultadoOrdenMerito ..> GestorOrdenMerito : usa
+
+UI_ResultadoOrdenMerito ..> OrdenMeritoDTO : muestra
+
+@enduml

@@ -1,0 +1,309 @@
+@startuml GestorPregunta
+
+skinparam classAttributeIconSize 0
+
+'  INTERFACES
+interface Visible {
+  + mostrar() : void
+  + cerrar() : void
+  + actualizar() : void
+}
+
+interface Buscable {
+  + buscar() : List
+  + limpiarFiltros() : void
+}
+
+interface Validable {
+  + validarCampos() : boolean
+  + mostrarErrores() : void
+}
+
+interface Gestionable {
+  + nuevo() : void
+  + modificar() : void
+  + eliminar() : void
+  + guardar() : void
+  + cancelar() : void
+}
+
+'  ENTIDADES
+class Competencia {
+  - idCompetencia : int
+  - nombre : String
+  + getIdCompetencia() : int
+  + getNombre() : String
+}
+
+class Factor {
+  - idFactor : int
+  - nombre : String
+  - competencia : Competencia
+  + getIdFactor() : int
+  + getNombre() : String
+  + getCompetencia() : Competencia
+}
+
+class Pregunta {
+  - idPregunta : int
+  - nombre : String
+  - textoPregunta : String
+  - descripcion : String
+  - factor : Factor
+  - opcionDeRespuesta : OpcionRespuesta
+  + getIdPregunta() : int
+  + getNombre() : String
+  + getTextoPregunta() : String
+  + getDescripcion() : String
+  + getFactor() : Factor
+  + getOpcionDeRespuesta() : OpcionRespuesta
+  + setNombre(nombre : String) : void
+  + setTextoPregunta(texto : String) : void
+  + setDescripcion(desc : String) : void
+  + setFactor(f : Factor) : void
+  + setOpcionDeRespuesta(o : OpcionRespuesta) : void
+}
+
+class OpcionRespuesta {
+  - idOpcion : int
+  - nombre : String
+  - items : List<ItemRespuesta>
+  + getIdOpcion() : int
+  + getNombre() : String
+  + getItems() : List<ItemRespuesta>
+}
+
+class ItemRespuesta {
+  - orden : int
+  - descripcion : String
+  - ponderacion : double
+  + getOrden() : int
+  + getDescripcion() : String
+  + getPonderacion() : double
+  + setPonderacion(p : double) : void
+}
+
+'  GESTOR (Singleton)
+class GestorPregunta <<Singleton>> {
+  - instancia : GestorPregunta
+  - GestorPregunta()
+  + getInstancia() : GestorPregunta
+  + buscarPreguntas(idCompetencia : Integer, idFactor : Integer, nombre : String) : List<PreguntaDTO>
+  + buscarPreguntas(competencia : Competencia, factor : Factor, nombre : String) : List<Pregunta>
+  + obtenerPregunta(id : int) : Pregunta
+  + obtenerPreguntaDTO(id : int) : PreguntaDTO
+  + altaPregunta(dto : PreguntaDTO) : PreguntaDTO
+  + altaPregunta(p : Pregunta) : void
+  + modificarPregunta(idPregunta : int, dto : PreguntaDTO) : PreguntaDTO
+  + modificarPregunta(p : Pregunta) : void
+  + bajaPregunta(idPregunta : int, usuario : String) : Pregunta
+  + bajaPregunta(p : Pregunta) : void
+  + existePreguntaDuplicada(p : Pregunta) : boolean
+  + generarPreguntaConIA(competencia : Competencia, factor : Factor) : Pregunta
+  + generarPreguntaConIADTO(idCompetencia : int, idFactor : int) : PreguntaDTO
+  - validarDatosAlta(dto : PreguntaDTO) : void
+  - validarDatosModificacion(dto : PreguntaDTO) : void
+  - construirYValidarItemsPonderados(o : OpcionRespuesta, items : List<ItemRespuestaDTO>) : List<ItemRespuesta>
+}
+
+'  UI
+class UI_GestionPreguntas {
+  - competenciaSeleccionada : Competencia
+  - factorSeleccionado : Factor
+  - resultados : List<Pregunta>
+  + mostrar() : void
+  + cerrar() : void
+  + actualizar() : void
+  + buscar() : void
+  + limpiarFiltros() : void
+  + validarCampos() : boolean
+  + mostrarErrores() : void
+  + nuevo() : void
+  + modificar() : void
+  + eliminar() : void
+  + guardar() : void
+  + cancelar() : void
+  + salir() : void
+}
+
+class UI_AltaPregunta {
+  - preguntaEnEdicion : Pregunta
+  + mostrar() : void
+  + cerrar() : void
+  + actualizar() : void
+  + validarCampos() : boolean
+  + mostrarErrores() : void
+  + aceptar() : void
+  + cancelar() : void
+  + abrirGeneracionIA() : void
+}
+
+class UI_ModificarPregunta {
+  - preguntaEnEdicion : Pregunta
+  + mostrar() : void
+  + cerrar() : void
+  + actualizar() : void
+  + validarCampos() : boolean
+  + mostrarErrores() : void
+  + aceptar() : void
+  + cancelar() : void
+}
+
+class UI_BajaPregunta {
+  - preguntaAEliminar : Pregunta
+  + mostrar() : void
+  + cerrar() : void
+  + actualizar() : void
+  + confirmarEliminacion() : void
+  + cancelar() : void
+}
+
+class UI_GeneracionIA {
+  - competenciaSeleccionada : Competencia
+  - factorSeleccionado : Factor
+  + mostrar() : void
+  + cerrar() : void
+  + actualizar() : void
+  + validarCampos() : boolean
+  + mostrarErrores() : void
+  + generarPregunta() : void
+  + cancelar() : void
+  + mostrarErrorServicio(msg : String) : void
+}
+
+'  IMPLEMENTACION DE INTERFACES
+UI_GestionPreguntas ..|> Visible
+UI_GestionPreguntas ..|> Buscable
+UI_GestionPreguntas ..|> Gestionable
+UI_GestionPreguntas ..|> Validable
+UI_AltaPregunta ..|> Visible
+UI_AltaPregunta ..|> Validable
+UI_ModificarPregunta ..|> Visible
+UI_ModificarPregunta ..|> Validable
+UI_BajaPregunta ..|> Visible
+UI_GeneracionIA ..|> Visible
+UI_GeneracionIA ..|> Validable
+
+'  ACCESO A DATOS (DAO)
+class DAOFactory {
+  + getPreguntaDAO() : PreguntaDAO
+  + getAuditoriaDAO() : AuditoriaDAO
+}
+
+interface PreguntaDAO {
+  + buscarPorId(id : int) : Pregunta
+  + buscarPorCriterios(competencia : Competencia, factor : Factor, nombre : String) : List<Pregunta>
+  + existeDuplicada(competencia : Competencia, factor : Factor, nombre : String, texto : String) : boolean
+  + existeNombreEnFactor(factor : Factor, nombre : String, idExcluida : int) : boolean
+  + existeTextoEnFactor(factor : Factor, texto : String, idExcluida : int) : boolean
+  + contarPorFactor(idFactor : int) : int
+  + guardar(p : Pregunta) : void
+  + actualizar(p : Pregunta) : void
+  + eliminar(p : Pregunta) : void
+}
+
+class PreguntaDAOImpl {
+  + buscarPorId(id : int) : Pregunta
+  + buscarPorCriterios(competencia : Competencia, factor : Factor, nombre : String) : List<Pregunta>
+  + existeDuplicada(competencia : Competencia, factor : Factor, nombre : String, texto : String) : boolean
+  + existeNombreEnFactor(factor : Factor, nombre : String, idExcluida : int) : boolean
+  + existeTextoEnFactor(factor : Factor, texto : String, idExcluida : int) : boolean
+  + contarPorFactor(idFactor : int) : int
+  + guardar(p : Pregunta) : void
+  + actualizar(p : Pregunta) : void
+  + eliminar(p : Pregunta) : void
+}
+
+'  AUDITORIA (requerimiento especial del CU023)
+class RegistroAuditoria {
+  + ACCION_BAJA : String = "BAJA"
+  - idAuditoria : int
+  - fechaHora : LocalDateTime
+  - usuario : String
+  - accion : String
+  - entidad : String
+  - idEntidad : String
+  - detalle : String
+  + RegistroAuditoria(usuario : String, accion : String, entidad : String, idEntidad : String, detalle : String)
+  + getFechaHora() : LocalDateTime
+  + getUsuario() : String
+  + getAccion() : String
+  + getEntidad() : String
+  + getIdEntidad() : String
+}
+
+interface AuditoriaDAO {
+  + registrar(r : RegistroAuditoria) : void
+  + buscarPorEntidad(entidad : String, idEntidad : String) : List<RegistroAuditoria>
+}
+
+class AuditoriaDAOImpl {
+  + registrar(r : RegistroAuditoria) : void
+  + buscarPorEntidad(entidad : String, idEntidad : String) : List<RegistroAuditoria>
+}
+
+note bottom of RegistroAuditoria
+  bajaPregunta(idPregunta, usuario) registra la baja
+  con el usuario, la fecha y la hora, en la misma
+  transacción que la baja lógica de la pregunta.
+end note
+
+'  DTO (transporte entre Gestor <-> UI)
+class PreguntaDTO {
+  - idPregunta : int
+  - nombre : String
+  - textoPregunta : String
+  - descripcion : String
+  - idCompetencia : int
+  - competencia : String
+  - idFactor : int
+  - factor : String
+  - idOpcionRespuesta : int
+  - opcionRespuesta : String
+  - items : List<ItemRespuestaDTO>
+}
+
+class ItemRespuestaDTO {
+  - idPregunta : int
+  - orden : int
+  - descripcion : String
+  - ponderacion : double
+}
+
+PreguntaDTO "1" *-- "0..*" ItemRespuestaDTO : compone
+
+'  RELACIONES
+Competencia "1" *-- "1..*" Factor : tiene
+
+Pregunta "0..*" --> "1" Factor : asociada a
+Pregunta "0..*" --> "1" OpcionRespuesta : tiene
+OpcionRespuesta "1" *-- "1..*" ItemRespuesta : compuesta de
+
+PreguntaDAO ..> Pregunta : usa
+PreguntaDAO ..> Competencia : usa (filtro)
+PreguntaDAO ..> Factor : usa (filtro)
+
+PreguntaDAOImpl ..|> PreguntaDAO
+AuditoriaDAOImpl ..|> AuditoriaDAO
+AuditoriaDAO ..> RegistroAuditoria : usa
+
+DAOFactory ..> PreguntaDAO : crea
+DAOFactory ..> AuditoriaDAO : crea
+GestorPregunta ..> RegistroAuditoria : crea
+GestorPregunta ..> DAOFactory : usa
+
+GestorPregunta ..> Pregunta : usa
+GestorPregunta ..> OpcionRespuesta : usa
+GestorPregunta ..> ItemRespuesta : usa
+GestorPregunta ..> PreguntaDTO : arma / recibe
+
+UI_GestionPreguntas ..> GestorPregunta
+UI_AltaPregunta ..> GestorPregunta
+UI_AltaPregunta ..> UI_GeneracionIA
+UI_ModificarPregunta ..> GestorPregunta
+UI_BajaPregunta ..> GestorPregunta
+UI_GeneracionIA ..> GestorPregunta
+
+UI_GestionPreguntas ..> PreguntaDTO : muestra
+
+@enduml
