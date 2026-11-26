@@ -9,8 +9,8 @@ interface ItemMenu { href: string; label: string; icon: IconName }
 
 const MENU: { grupo: string; items: ItemMenu[] }[] = [
   { grupo: 'Gestión', items: [
+    // El alta (CU021) y la modificación (CU022) se abren desde Preguntas (CU020) con los botones Nuevo y Modificar.
     { href: '/preguntas', label: 'Preguntas', icon: 'preguntas' },
-    { href: '/preguntas/nueva', label: 'Nueva pregunta', icon: 'nueva' },
   ] },
   { grupo: 'Evaluaciones', items: [
     { href: '/evaluar', label: 'Evaluar candidatos', icon: 'evaluar' },
@@ -24,7 +24,9 @@ const MENU: { grupo: string; items: ItemMenu[] }[] = [
 /** Marco de la aplicación de escritorio: barra de título, menú lateral y área de contenido. */
 export function AppShell({ children, portal = false }: { children: ReactNode; portal?: boolean }) {
   const ruta = usePathname();
-  const actual = MENU.flatMap((g) => g.items).find((it) => it.href === ruta);
+  // Las pantallas hijas (/preguntas/nueva, /preguntas/{id}) dejan marcado el ítem del que se abrieron.
+  const esActual = (href: string) => ruta === href || ruta.startsWith(`${href}/`);
+  const actual = MENU.flatMap((g) => g.items).find((it) => esActual(it.href));
   return (
     <div className={`app${portal ? ' portal' : ''}`}>
       <header className="titlebar">
@@ -41,7 +43,7 @@ export function AppShell({ children, portal = false }: { children: ReactNode; po
           <div key={g.grupo} style={{ display: 'contents' }}>
             <div className="group">{g.grupo}</div>
             {g.items.map((it) => (
-              <Link key={it.href} href={it.href} aria-current={ruta === it.href ? 'page' : undefined}>
+              <Link key={it.href} href={it.href} aria-current={esActual(it.href) ? 'page' : undefined}>
                 <Icon name={it.icon} />
                 <span>{it.label}</span>
               </Link>
