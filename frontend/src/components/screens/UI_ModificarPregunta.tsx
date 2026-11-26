@@ -14,7 +14,7 @@ import { VALIDACION, aMensaje, enMayusculas } from '@/components/ui/util';
 
 type Errores = Partial<Record<'opc' | 'nom' | 'txt' | 'desc' | 'pond', string>>;
 
-const LARGO = { nom: 120, txt: 500, desc: 500 };
+const LARGO = { nom: 100, txt: 500, desc: 500 };
 const ETIQUETA = { nom: 'Nombre de Pregunta', txt: 'Pregunta', desc: 'Descripción', opc: 'Opción de Respuesta' };
 
 /**

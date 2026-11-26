@@ -91,7 +91,7 @@ export function UI_AltaPregunta() {
     if (!idComp) e.comp = VALIDACION.sinSeleccion;
     if (!idFact) e.fact = VALIDACION.sinSeleccion;
     if (!idOpc) e.opc = VALIDACION.sinSeleccion;
-    if (!nombre.trim()) e.nom = VALIDACION.vacio; else if (nombre.trim().length > 120) e.nom = VALIDACION.largo;
+    if (!nombre.trim()) e.nom = VALIDACION.vacio; else if (nombre.trim().length > 100) e.nom = VALIDACION.largo;
     if (!texto.trim()) e.txt = VALIDACION.vacio; else if (texto.trim().length > 500) e.txt = VALIDACION.largo;
     if (descripcion.trim().length > 500) e.desc = VALIDACION.largo;
     if (idOpc) e.pond = errorPonderaciones(ponderaciones);

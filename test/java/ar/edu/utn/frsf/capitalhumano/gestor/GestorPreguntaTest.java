@@ -325,7 +325,7 @@ class GestorPreguntaTest {
         @DisplayName("controla la longitud maxima del nombre, el texto y la descripcion")
         void longitudes() {
             PreguntaDTO nombreLargo = altaValida();
-            nombreLargo.setNombre("N".repeat(121));
+            nombreLargo.setNombre("N".repeat(101));
             assertThrows(NegocioException.class, () -> gestor.altaPregunta(nombreLargo));
 
             PreguntaDTO textoLargo = altaValida();
@@ -472,13 +472,13 @@ class GestorPreguntaTest {
         @DisplayName("2.B: lista TODOS los campos que exceden su longitud, junto con las omisiones")
         void todasLasLongitudes() {
             PreguntaDTO dto = cambios();
-            dto.setNombre("N".repeat(121));
+            dto.setNombre("N".repeat(101));
             dto.setTextoPregunta(" ");
             dto.setDescripcion("D".repeat(501));
 
             NegocioException ex = assertThrows(NegocioException.class, () -> gestor.modificarPregunta(7, dto));
             assertTrue(ex.getMessage().contains("obligatorios: Pregunta."));
-            assertTrue(ex.getMessage().contains("Nombre de Pregunta (maximo 120 caracteres), Descripcion (maximo 500 caracteres)"));
+            assertTrue(ex.getMessage().contains("Nombre de Pregunta (maximo 100 caracteres), Descripcion (maximo 500 caracteres)"));
         }
 
         @Test

@@ -357,8 +357,8 @@ public class GestorPregunta {
         }
         if (dto.getNombre() == null || dto.getNombre().trim().isEmpty()) {
             errores.add("Nombre de Pregunta");
-        } else if (dto.getNombre().trim().length() > 120) {
-            throw new NegocioException("El Nombre de Pregunta excede la longitud maxima permitida (120 caracteres).");
+        } else if (dto.getNombre().trim().length() > 100) {
+            throw new NegocioException("El Nombre de Pregunta excede la longitud maxima permitida (100 caracteres).");
         }
         if (dto.getTextoPregunta() == null || dto.getTextoPregunta().trim().isEmpty()) {
             errores.add("Texto de Pregunta");
@@ -386,7 +386,7 @@ public class GestorPregunta {
         }
         List<String> omitidos = new ArrayList<>();
         List<String> largos = new ArrayList<>();
-        revisarCampo(dto.getNombre(), "Nombre de Pregunta", 120, true, omitidos, largos);
+        revisarCampo(dto.getNombre(), "Nombre de Pregunta", 100, true, omitidos, largos);
         revisarCampo(dto.getTextoPregunta(), "Pregunta", 500, true, omitidos, largos);
         revisarCampo(dto.getDescripcion(), "Descripcion", 500, false, omitidos, largos);
         if (dto.getIdOpcionRespuesta() <= 0) {

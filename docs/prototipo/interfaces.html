@@ -351,7 +351,7 @@ function v21() {
   <fieldset${s.done ? ' disabled' : ''}><legend>Datos de la pregunta</legend><div class="fields">
     <div class="field"><label for="c21comp">Competencia <i>*</i></label><select id="c21comp" class="${bad('comp')}" data-bind="c21.comp" data-on="c21comp">${opts(COMP, s.comp, 'Seleccione…')}</select></div>
     <div class="field"><label for="c21fact">Factor <i>*</i></label><select id="c21fact" class="${bad('fact')}" data-bind="c21.fact"${s.comp ? '' : ' disabled'}>${opts(facs, s.fact, s.comp ? 'Seleccione…' : 'Elija una competencia')}</select></div>
-    <div class="field wide"><label for="c21nom">Nombre de la pregunta <i>*</i></label><input id="c21nom" type="text" maxlength="120" class="up${bad('nom')}" data-bind="c21.nom" value="${esc(s.nom)}"></div>
+    <div class="field wide"><label for="c21nom">Nombre de la pregunta <i>*</i></label><input id="c21nom" type="text" maxlength="100" class="up${bad('nom')}" data-bind="c21.nom" value="${esc(s.nom)}"></div>
     <div class="field wide"><label for="c21txt">Texto de la pregunta <i>*</i></label><textarea id="c21txt" maxlength="500" class="up${bad('txt')}" data-bind="c21.txt">${esc(s.txt)}</textarea></div>
     <div class="field wide"><label for="c21desc">Descripción</label><input id="c21desc" type="text" maxlength="500" class="up" data-bind="c21.desc" value="${esc(s.desc)}"></div>
     <div class="field"><label for="c21opc">Opción de respuesta <i>*</i></label><select id="c21opc" class="${bad('opc')}" data-bind="c21.opc" data-on="c21opc">${opts(OPC, s.opc, 'Seleccione…')}</select></div>
