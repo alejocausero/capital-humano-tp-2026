@@ -142,6 +142,22 @@ class GestorOrdenMeritoTest {
         }
 
         @Test
+        @DisplayName("un candidato evaluado dos veces para el mismo puesto se cuenta una sola vez")
+        void candidatosDistintos() {
+            Evaluacion primera = evaluacion(1, "MARTINEZ", "Incompleto");
+            Evaluacion segunda = evaluacion(2, "MARTINEZ", "Completo");
+            segunda.setCandidato(primera.getCandidato());
+            when(puestoDAO.buscar("DEV-SR", null, null)).thenReturn(List.of(devSr));
+            when(evaluacionDAO.buscarPorPuesto(devSr)).thenReturn(List.of(primera, segunda));
+            when(evaluacionDAO.buscarCompletasPorPuesto(devSr)).thenReturn(List.of(segunda));
+
+            PuestoDTO p = gestor.buscarPuestosConEvaluaciones("DEV-SR", null, (Integer) null).get(0);
+
+            assertEquals(1, p.getCantidadCandidatos());
+            assertEquals(1, p.getEvaluacionesCompletas());
+        }
+
+        @Test
         @DisplayName("busca por nombre del puesto, aunque el puesto no tenga empresa")
         void porNombre() {
             Puesto sinEmpresa = new Puesto("QA-JR", "TESTER JUNIOR", "", null);

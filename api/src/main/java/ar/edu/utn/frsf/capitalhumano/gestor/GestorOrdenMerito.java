@@ -18,7 +18,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.text.SimpleDateFormat;
-import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -46,7 +45,6 @@ import java.util.stream.Collectors;
 @Service
 public class GestorOrdenMerito {
 
-    private static final DateTimeFormatter FORMATO_FECHA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final DateTimeFormatter FORMATO_HORA = DateTimeFormatter.ofPattern("HH:mm:ss");
     private static final DateTimeFormatter FORMATO_FECHA_HORA = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
@@ -114,7 +112,13 @@ public class GestorOrdenMerito {
                 dto.setIdEmpresa(p.getEmpresa().getIdEmpresa());
                 dto.setEmpresa(p.getEmpresa().getNombre());
             }
-            dto.setCantidadCandidatos(todas.size());
+            // Un candidato evaluado mas de una vez para el mismo puesto se cuenta una sola vez.
+            dto.setCantidadCandidatos((int) todas.stream()
+                    .map(Evaluacion::getCandidato)
+                    .filter(c -> c != null)
+                    .map(Candidato::getNroCandidato)
+                    .distinct()
+                    .count());
             dto.setEvaluacionesCompletas(completas.size());
             resultado.add(dto);
         }
@@ -319,7 +323,7 @@ public class GestorOrdenMerito {
     private OrdenMeritoDTO convertirAOrdenMeritoDTO(OrdenMerito orden) {
         OrdenMeritoDTO dto = new OrdenMeritoDTO();
         dto.setIdOrden(orden.getIdOrden());
-        dto.setFechaEmision(LocalDate.now().format(FORMATO_FECHA));
+        dto.setFechaEmision(new SimpleDateFormat("dd/MM/yyyy").format(orden.getFechaEmision()));
         dto.setHoraEmision(orden.getHoraEmision().format(FORMATO_HORA));
         dto.setEmisor(orden.getEmisor());
         if (orden.getPuesto() != null) {
