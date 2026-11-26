@@ -134,31 +134,6 @@ public class GestorOrdenMerito {
     }
 
     /**
-     * Verifica si un puesto posee al menos una evaluacion registrada en el sistema (Paso 5 / Flujo 6.A del CU028).
-     *
-     * @param codigoPuesto codigo identificador del puesto
-     * @return {@code true} si posee evaluaciones; {@code false} en caso contrario
-     * @exception NegocioException si el puesto no existe
-     */
-    public boolean puestoTieneEvaluaciones(String codigoPuesto) {
-        Puesto puesto = obtenerPuestoValido(codigoPuesto);
-        return puestoTieneEvaluaciones(puesto);
-    }
-
-    /**
-     * Verifica si una entidad {@link Puesto} posee evaluaciones registradas.
-     *
-     * @param p instancia de {@link Puesto}
-     * @return {@code true} si existen evaluaciones para el puesto
-     */
-    public boolean puestoTieneEvaluaciones(Puesto p) {
-        if (p == null) {
-            return false;
-        }
-        return !daoFactory.getEvaluacionDAO().buscarPorPuesto(p).isEmpty();
-    }
-
-    /**
      * Recupera todas las evaluaciones asociadas a un puesto en formato {@link EvaluacionDTO}
      * para que el consultor seleccione cuales incluir o elija TODAS (Paso 6 del CU028).
      *

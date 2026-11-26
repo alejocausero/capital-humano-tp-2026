@@ -187,7 +187,6 @@ class GestorOrdenMeritoTest {
             when(evaluacionDAO.buscarPorPuesto(devSr)).thenReturn(List.of());
             NegocioException ex = assertThrows(NegocioException.class, () -> gestor.obtenerEvaluacionesDePuestoDTO("DEV-SR"));
             assertTrue(ex.getMessage().contains("no posee evaluaciones"));
-            assertFalse(gestor.puestoTieneEvaluaciones("DEV-SR"));
         }
 
         @Test
@@ -196,7 +195,6 @@ class GestorOrdenMeritoTest {
             assertThrows(NegocioException.class, () -> gestor.obtenerEvaluacionesDePuestoDTO("NO-EXISTE"));
             assertThrows(NegocioException.class, () -> gestor.obtenerEvaluacionesDePuestoDTO("  "));
             assertThrows(NegocioException.class, () -> gestor.obtenerEvaluacionesDePuestoDTO(null));
-            assertFalse(gestor.puestoTieneEvaluaciones((Puesto) null));
         }
 
         @Test
@@ -216,7 +214,6 @@ class GestorOrdenMeritoTest {
             assertNotNull(lista.get(0).getFechaFinalizacion());
             assertEquals("Activo", lista.get(1).getEstado());
             assertNull(lista.get(1).getFechaFinalizacion());
-            assertTrue(gestor.puestoTieneEvaluaciones("DEV-SR"));
         }
     }
 
