@@ -34,6 +34,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
+import java.text.Normalizer;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -160,6 +161,9 @@ public class GestorEvaluacion {
                 : puesto.getEmpresa();
         if (empresa == null) {
             throw new NegocioException("Debe seleccionar una empresa valida para la evaluacion.");
+        }
+        if (puesto.getEmpresa() != null && puesto.getEmpresa().getIdEmpresa() != empresa.getIdEmpresa()) {
+            throw new NegocioException("El puesto " + puesto.getCodigo() + " no pertenece a la empresa seleccionada.");
         }
 
         gestorCompetencia.validarCompetenciasEvaluables(puesto);
@@ -306,7 +310,9 @@ public class GestorEvaluacion {
      */
     public String generarNombreArchivoExcel(String nombreFuncion) {
         String timestamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd-HH-mm"));
-        String funcionLimpia = (nombreFuncion != null ? nombreFuncion.trim() : "Evaluacion")
+        // Se quitan los acentos ("Función" -> "Funcion") y se reemplaza el resto de los caracteres no validos.
+        String funcionLimpia = Normalizer.normalize(nombreFuncion != null ? nombreFuncion.trim() : "Evaluacion", Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "")
                 .replaceAll("[^a-zA-Z0-9_-]", "_");
         return timestamp + "-" + funcionLimpia + ".xls";
     }

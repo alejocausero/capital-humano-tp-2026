@@ -248,10 +248,14 @@ class GestorEvaluacionTest {
         }
 
         @Test
-        @DisplayName("sin empresa valida informa el error")
+        @DisplayName("sin empresa valida, o con una que no es la del puesto, informa el error")
         void sinEmpresa() {
             when(empresaDAO.buscarPorId(99)).thenReturn(null);
             assertThrows(NegocioException.class, () -> gestor.iniciarEvaluacion(List.of(7), "DEV-SR", 99));
+
+            when(empresaDAO.buscarPorId(2)).thenReturn(new Empresa(2, "OTRA EMPRESA"));
+            NegocioException ex = assertThrows(NegocioException.class, () -> gestor.iniciarEvaluacion(List.of(7), "DEV-SR", 2));
+            assertTrue(ex.getMessage().contains("no pertenece a la empresa seleccionada"));
         }
 
         @Test
@@ -317,6 +321,8 @@ class GestorEvaluacionTest {
         void nombreArchivo() {
             assertTrue(gestor.generarNombreArchivoExcel("Dev Sr/2").matches("\\d{4}-\\d{2}-\\d{2}-\\d{2}-\\d{2}-Dev_Sr_2\\.xls"));
             assertTrue(gestor.generarNombreArchivoExcel(null).endsWith("-Evaluacion.xls"));
+            assertTrue(gestor.generarNombreArchivoExcel("Analista Función").endsWith("-Analista_Funcion.xls"),
+                    "los acentos se quitan en lugar de reemplazarse por guiones bajos");
         }
     }
 
