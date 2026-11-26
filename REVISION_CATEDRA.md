@@ -3,7 +3,13 @@
 > Revisión hecha el 25/11/2026 sobre la rama `docs/correcciones-entrega-final`, contra el enunciado v2026.4.1 y el TP8.
 > Criterio: el de un docente exigente que aplica al pie de la letra la **regla 10** del enunciado:
 > *"El desarrollo del sistema deberá adecuarse al diseño. Caso contrario el TP no estará aprobado."*
-> Alcance acordado: **implementar todos los CU del enunciado salvo el CU033** (que queda simulado).
+> Alcance: el de la **etapa 8 del enunciado**, que pide implementar **sólo los CU con diagrama de secuencia de las etapas 5 y 6**:
+> CU020, CU021, CU023, CU025, CU026 y CU028. Además se agregaron el CU022 (modificar pregunta) y el CU033 (simulado).
+> Lo que esta revisión pide para otros CU (sección 6 y lo que depende del CU001) queda **fuera de alcance**.
+
+**Estado al 26/11/2026:** resueltos la sección 1 (salvo el usuario real de la auditoría, que depende del CU001),
+los puntos de la sección 2 marcados con ✅, el código muerto (4.6) y los tests de `ResultadoCompetencia` (5.1).
+`mvnw test`: **110 tests, 0 fallos**.
 
 **Prioridades**
 
@@ -81,42 +87,42 @@ El requerimiento especial del CU023 dice: *"Se debe generar un registro de audit
 ## 2. 🟠 Diferencias con la especificación en los CU implementados
 
 ### CU020 – Gestionar Preguntas
-- 🟠 El botón **Modificar** muestra *"no está disponible en esta versión"* ([UI_GestionPreguntas.tsx:68](frontend/src/components/screens/UI_GestionPreguntas.tsx:68)). Con el alcance nuevo, CU022 es obligatorio (sección 6).
+- ✅ El botón **Modificar** abre el CU022, que ya está implementado. Además, el alta (CU021) se abre sólo con el botón **Nuevo**: el menú lateral ya no tiene una entrada aparte.
 - 🟡 Precondición *"Las opciones de respuestas deben haber sido previamente cargadas"*: no se controla. Si no hay opciones, la pantalla debería avisarlo y no permitir **Nuevo**.
 
 ### CU021 – Dar de alta Pregunta
-- 🟠 **2.B (longitudes):** el servidor corta en el **primer** campo largo con `throw` ([GestorPregunta.java:295-305](api/src/main/java/ar/edu/utn/frsf/capitalhumano/gestor/GestorPregunta.java:295)). El CU pide detallar **TODOS** los campos excedidos. Además mezcla las omisiones (que sí acumula) con las longitudes (que no). La validación del frontend sí acumula, pero el servidor es la última barrera y tiene que cumplir lo mismo.
-- 🟠 **2.C (duplicado):** el mensaje dice *"mismo nombre o enunciado"* ([GestorPregunta.java:180](api/src/main/java/ar/edu/utn/frsf/capitalhumano/gestor/GestorPregunta.java:180)). El CU pide *"clarificando cuál es la validación no superada"*: hay que decir si chocó el **nombre**, el **texto** o los dos.
+- ✅ **2.B (longitudes):** *resuelto: `validarDatosAlta` junta todas las omisiones y longitudes en un mensaje, igual que el CU022. El Nombre admite 100 caracteres, como en el TP1.* Antes, el servidor cortaba en el **primer** campo largo con `throw` ([GestorPregunta.java:295-305](api/src/main/java/ar/edu/utn/frsf/capitalhumano/gestor/GestorPregunta.java:295)). El CU pide detallar **TODOS** los campos excedidos. Además mezcla las omisiones (que sí acumula) con las longitudes (que no). La validación del frontend sí acumula, pero el servidor es la última barrera y tiene que cumplir lo mismo.
+- ⚪ **2.C (duplicado):** *se mantiene: el diagrama de secuencia del CU021 define el mensaje genérico y que la pantalla "clarifica cuál es la validación no superada" marcando los campos; cambiarlo sería apartarse del diseño.* El mensaje dice *"mismo nombre o enunciado"* ([GestorPregunta.java:180](api/src/main/java/ar/edu/utn/frsf/capitalhumano/gestor/GestorPregunta.java:180)). El CU pide *"clarificando cuál es la validación no superada"*: hay que decir si chocó el **nombre**, el **texto** o los dos.
 - 🟡 El frontend detecta el duplicado **buscando un texto con una regex** dentro del mensaje de error ([UI_AltaPregunta.tsx:124](frontend/src/components/screens/UI_AltaPregunta.tsx:124)). Si alguien cambia el mensaje, se rompe. Conviene devolver un código de error o el campo en un `ErrorDTO` (ver 4.3).
-- 🟡 El mensaje de éxito es *"La pregunta X se ha creado correctamente."*. El CU dice *"La Pregunta Nombre Pregunta se ha creado correctamente ¿Desea cargar otra?"* con botones **SI** y **NO**; hoy los botones dicen "Sí" y "No". Es menor, pero algunos docentes lo marcan.
+- ✅ *Resuelto: el mensaje y los botones SI y NO siguen el texto del CU, en la aplicación y en el prototipo.* Antes, el mensaje de éxito era *"La pregunta X se ha creado correctamente."*. El CU dice *"La Pregunta Nombre Pregunta se ha creado correctamente ¿Desea cargar otra?"* con botones **SI** y **NO**; hoy los botones dicen "Sí" y "No". Es menor, pero algunos docentes lo marcan.
 
 ### CU023 – Dar de baja Pregunta
-- 🟠 El texto de confirmación es *"¿Desea eliminar la pregunta X?"* con "Cancelar"/"Eliminar" ([UI_GestionPreguntas.tsx:85](frontend/src/components/screens/UI_GestionPreguntas.tsx:85)). El CU especifica: *"Los datos de la pregunta X serán eliminados del sistema"* con **ELIMINAR** y **CANCELAR**, y después *"Los datos de la pregunta X han sido eliminados del sistema."*. El servidor responde *"La pregunta ha sido eliminada…"*, sin el nombre.
-- 🔴 Falta la auditoría (1.7).
+- ✅ *Resuelto: los textos de confirmación y de éxito son los del CU.* Antes, el texto de confirmación era *"¿Desea eliminar la pregunta X?"* con "Cancelar"/"Eliminar" ([UI_GestionPreguntas.tsx:85](frontend/src/components/screens/UI_GestionPreguntas.tsx:85)). El CU especifica: *"Los datos de la pregunta X serán eliminados del sistema"* con **ELIMINAR** y **CANCELAR**, y después *"Los datos de la pregunta X han sido eliminados del sistema."*. El servidor responde *"La pregunta ha sido eliminada…"*, sin el nombre.
+- 🟡 Auditoría: resuelta en parte (1.7).
 - 🟠 No se controla si la pregunta está en uso en cuestionarios activos o en proceso (ver 1.3).
 
 ### CU025 – Evaluar Candidatos
 - 🟠 **Modelo de "Evaluación":** hoy se crea **una evaluación por candidato** (`evaluacion.id_candidato`). En el CU028 el consultor *"selecciona para qué evaluación/es se decide emitir el orden de mérito o la opción TODAS"*, lo que supone que una evaluación agrupa a los candidatos evaluados juntos en un CU025. Por eso, en la pantalla del CU028 hoy se eligen **candidatos**, no evaluaciones. Hay que revisar contra el diagrama de clases y el DER: si en el diseño `Evaluacion` tiene muchos cuestionarios, el código no respeta el diseño (regla 10).
 - 🟠 **Paso 11:** el CU muestra la lista con la **Clave de ingreso** *antes* de "Finalizar"; el paso 13 es *"guarda la información"*. Hoy las claves se generan y se guardan recién al presionar **Finalizar**. Se puede justificar, pero hay que **documentarlo** como decisión de diseño o generar las claves en memoria antes y persistir en Finalizar.
 - 🟠 **Exportación a Excel:** el cliente **reenvía al servidor la lista con las claves** y el servidor arma el Excel con lo que le llega ([EvaluacionController.java:127](api/src/main/java/ar/edu/utn/frsf/capitalhumano/controller/EvaluacionController.java:127)). El servidor no debería confiar en datos del cliente: el Excel tiene que salir de la base, a partir del id de la evaluación.
-- 🟡 **Nombre del archivo:** `replaceAll("[^a-zA-Z0-9_-]", "_")` convierte "Analista Programador" en `Analista_Programador` y "Función" en `Funci_n`. El formato pedido es `aaaa-mm-dd-hh-mm-NombreFunción.xls`. Conviene normalizar los acentos (`Normalizer`) en lugar de reemplazarlos por guiones bajos.
-- 🟡 Se recibe `idEmpresa` por separado del puesto y **no se valida que sea la empresa del puesto**: se puede crear una evaluación del puesto X de la empresa A asignada a la empresa B. Además `evaluacion.id_empresa` es redundante con `puesto.id_empresa` (desnormalización sin justificar).
+- ✅ **Nombre del archivo:** *resuelto: se quitan los acentos con `Normalizer` ("Función" queda "Funcion").* Antes, `replaceAll("[^a-zA-Z0-9_-]", "_")` convierte "Analista Programador" en `Analista_Programador` y "Función" en `Funci_n`. El formato pedido es `aaaa-mm-dd-hh-mm-NombreFunción.xls`. Conviene normalizar los acentos (`Normalizer`) en lugar de reemplazarlos por guiones bajos.
+- ✅ *Resuelto en parte: `iniciarEvaluacion` rechaza una empresa distinta de la del puesto. La columna redundante sigue.* Se recibe `idEmpresa` por separado del puesto y **no se validaba que fuera la empresa del puesto**: se puede crear una evaluación del puesto X de la empresa A asignada a la empresa B. Además `evaluacion.id_empresa` es redundante con `puesto.id_empresa` (desnormalización sin justificar).
 - 🟡 La clave se guarda **en texto plano y en dos lugares** (`candidato.clave_ingreso` y `cuestionario.clave_ingreso`). Sobra la de `candidato`. Para sumar: guardarla hasheada (BCrypt) y mostrarla en claro sólo al generarla y exportarla.
 - 🟡 No se controla que la clave sea única entre los cuestionarios vigentes.
 
 ### CU026 – Completar Cuestionario
 - 🔴 1.1, 1.2, 1.3 y 1.6.
-- 🟠 **6.A:** el CU pide *"un mensaje de error indicando **qué** preguntas no han sido respondidas"*. El servidor sólo devuelve la **cantidad** ([GestorEvaluacion.java:542](api/src/main/java/ar/edu/utn/frsf/capitalhumano/gestor/GestorEvaluacion.java:542)). El frontend las resalta, pero el mensaje también dice sólo la cantidad ([UI_CuestionarioPreguntas.tsx:46](frontend/src/components/screens/UI_CuestionarioPreguntas.tsx:46)). Hay que decir *"Faltan responder las preguntas 2 y 3"*.
+- ✅ **6.A** (*resuelto con 1.1: el mensaje dice qué preguntas faltan*): el CU pide *"un mensaje de error indicando **qué** preguntas no han sido respondidas"*. El servidor sólo devuelve la **cantidad** ([GestorEvaluacion.java:542](api/src/main/java/ar/edu/utn/frsf/capitalhumano/gestor/GestorEvaluacion.java:542)). El frontend las resalta, pero el mensaje también dice sólo la cantidad ([UI_CuestionarioPreguntas.tsx:46](frontend/src/components/screens/UI_CuestionarioPreguntas.tsx:46)). Hay que decir *"Faltan responder las preguntas 2 y 3"*.
 - 🟠 **Tiempo límite:** el corte por tiempo depende del **reloj del navegador** ([UI_CuestionarioPreguntas.tsx:67](frontend/src/components/screens/UI_CuestionarioPreguntas.tsx:67)). Si el candidato cierra la pestaña, el cuestionario sigue "En Proceso" hasta que vuelva a entrar, y en el orden de mérito figura como "En Proceso" cuando en realidad venció. Esto lo resuelve el **CU032** (sección 6).
 - 🟡 Si entre el CU025 y el CU026 se borró una pregunta y un factor quedó con menos de 2, `validarCompetenciasEvaluables` tira excepción y **el candidato no puede responder nunca**, sin que nadie se entere. Otra consecuencia de no congelar el modelo (1.3).
 - 🟡 Doble clic o dos pestañas en "Aceptar instrucciones" pueden armar el cuestionario dos veces (no hay bloqueo optimista ni transacción).
 - 🟡 La autenticación no tiene límite de intentos: la clave de 8 caracteres se puede atacar por fuerza bruta.
 
 ### CU028 – Emitir Orden de Mérito
-- 🟠 La columna **"Candidatos"** del paso 4 cuenta **evaluaciones**, no candidatos distintos ([GestorOrdenMerito.java:116](api/src/main/java/ar/edu/utn/frsf/capitalhumano/gestor/GestorOrdenMerito.java:116)). Un candidato evaluado dos veces para el mismo puesto se cuenta dos veces.
+- ✅ *Resuelto: ahora cuenta candidatos distintos.* La columna **"Candidatos"** del paso 4 contaba **evaluaciones**, no candidatos distintos ([GestorOrdenMerito.java:116](api/src/main/java/ar/edu/utn/frsf/capitalhumano/gestor/GestorOrdenMerito.java:116)). Un candidato evaluado dos veces para el mismo puesto se cuenta dos veces.
 - 🟠 El **emisor** se guarda como `"CONSULTOR"` fijo ([GestorOrdenMerito.java:251](api/src/main/java/ar/edu/utn/frsf/capitalhumano/gestor/GestorOrdenMerito.java:251)). Tiene que ser el usuario autenticado (CU001).
 - 🟠 Los estados del reporte pueden estar **desactualizados** porque no existe el CU032 (ver CU026).
-- 🟡 La fecha de emisión del DTO sale de `LocalDate.now()` y no de la orden guardada ([GestorOrdenMerito.java:344](api/src/main/java/ar/edu/utn/frsf/capitalhumano/gestor/GestorOrdenMerito.java:344)).
+- ✅ *Resuelto: sale de la orden guardada.* La fecha de emisión del DTO salía de `LocalDate.now()` y no de la orden guardada ([GestorOrdenMerito.java:344](api/src/main/java/ar/edu/utn/frsf/capitalhumano/gestor/GestorOrdenMerito.java:344)).
 - 🟡 Consultas N+1: por cada puesto se consultan todas las evaluaciones dos veces, y por cada evaluación seleccionada se hace un `buscarPorId` que a su vez carga cuestionario, preguntas e ítems. Con datos reales se nota.
 - 🟡 Falta documentar el **criterio del puntaje total** (promedio simple de las competencias). El enunciado define cómo se calcula cada competencia, pero no el total por el que se ordena. Es una decisión de diseño y tiene que estar escrita.
 
@@ -152,7 +158,7 @@ El requerimiento especial del CU023 dice: *"Se debe generar un registro de audit
 3. **Errores HTTP.** Toda `NegocioException` sale como **400**, incluso "no se encontró la pregunta" (tendría que ser 404) o "ya existe" (409). El handler genérico devuelve `ex.getMessage()` con **500** ([GlobalExceptionHandler.java:54](api/src/main/java/ar/edu/utn/frsf/capitalhumano/exception/GlobalExceptionHandler.java:54)), lo que filtra detalles internos (SQL, nombres de tablas) al cliente. Conviene un `ErrorDTO` con código, mensaje y **lista de errores por campo**, que resuelve también el 2.B del CU021 y el acople por regex del frontend.
 4. **Validación de entrada.** Está la dependencia `spring-boot-starter-validation`, pero no hay `@Valid`, `@NotBlank` ni `@Size` en ningún DTO.
 5. **Estados como strings** (`"En Proceso"`, `"Completo"`…) repetidos en gestores, DAO y frontend. Hay que usar un `enum`.
-6. **Código muerto:** `GestorEvaluacion.hayPreguntasSinResponder` ([GestorEvaluacion.java:636](api/src/main/java/ar/edu/utn/frsf/capitalhumano/gestor/GestorEvaluacion.java:636)), `GestorOrdenMerito.puestoTieneEvaluaciones` ([GestorOrdenMerito.java:142](api/src/main/java/ar/edu/utn/frsf/capitalhumano/gestor/GestorOrdenMerito.java:142)), `autenticarCandidatoPorClave` y `obtenerCandidatosEvaluados`. Si están en los diagramas de secuencia, hay que **usarlos** (por ejemplo, `hayPreguntasSinResponder` como control al finalizar, 1.1). Si no están, hay que borrarlos.
+6. ✅ **Código muerto** (*resuelto: `hayPreguntasSinResponder` se usa como control del 1.1; `puestoTieneEvaluaciones`, `autenticarCandidatoPorClave`, `obtenerCandidatosEvaluados` y `CandidatoDAO.buscarPorClaveIngreso` se borraron porque no figuran en los diagramas de secuencia corregidos*): `GestorEvaluacion.hayPreguntasSinResponder` ([GestorEvaluacion.java:636](api/src/main/java/ar/edu/utn/frsf/capitalhumano/gestor/GestorEvaluacion.java:636)), `GestorOrdenMerito.puestoTieneEvaluaciones` ([GestorOrdenMerito.java:142](api/src/main/java/ar/edu/utn/frsf/capitalhumano/gestor/GestorOrdenMerito.java:142)), `autenticarCandidatoPorClave` y `obtenerCandidatosEvaluados`. Si están en los diagramas de secuencia, hay que **usarlos** (por ejemplo, `hayPreguntasSinResponder` como control al finalizar, 1.1). Si no están, hay que borrarlos.
 7. **`DELETE` + `INSERT` de todo el cuestionario** en cada bloque: además del riesgo de 1.4, reescribe N filas para guardar 3. Insertar sólo las respuestas nuevas.
 8. **`Date` y `LocalDateTime` mezclados** (`Evaluacion.fechaFinalizacion` es `java.util.Date`; el resto usa `java.time`). Unificar en `java.time`.
 9. **Credenciales fijas** en `application.properties` (`postgres/postgres`). Pasarlas a variables de entorno (`${DB_USER:postgres}`).
@@ -162,7 +168,7 @@ El requerimiento especial del CU023 dice: *"Se debe generar un registro de audit
 
 ## 5. 🟡 Tests
 
-1. 🟠 **El algoritmo de puntaje no tiene tests.** `ResultadoCompetencia.calcular()` tiene **0 de 48** líneas cubiertas, y es la regla de negocio más importante del sistema (observación 3 del CU026: suma de ponderaciones por factor ÷ 2 y promedio por competencia). Hay que testearlo con casos a mano: un factor, varios factores, un factor sin respuestas, la competencia en el límite del puntaje requerido y el redondeo.
+1. ✅ *Resuelto: `ResultadoCompetenciaTest` cubre el algoritmo (3) del CU026 con un factor, varios factores, el límite del requerido, el redondeo y las respuestas faltantes.* **El algoritmo de puntaje no tenía tests.** `ResultadoCompetencia.calcular()` tiene **0 de 48** líneas cubiertas, y es la regla de negocio más importante del sistema (observación 3 del CU026: suma de ponderaciones por factor ÷ 2 y promedio por competencia). Hay que testearlo con casos a mano: un factor, varios factores, un factor sin respuestas, la competencia en el límite del puntaje requerido y el redondeo.
 2. Tests que **reproduzcan los defectos de la sección 1** antes de corregirlos: bloque salteado, bloque reenviado, clave sin dígitos y pregunta borrada a mitad del cuestionario.
 3. **Tests de integración de los DAO** contra PostgreSQL (Testcontainers o la base local con el perfil `integracion` que ya existe). Hoy los DAO tienen 0 %, y ahí están los bugs 1.3 y 1.4.
 4. **Tests de los controladores** con `@WebMvcTest` y MockMvc: códigos HTTP, formato del error y validaciones.
@@ -171,7 +177,10 @@ El requerimiento especial del CU023 dice: *"Se debe generar un registro de audit
 
 ---
 
-## 6. 🔴 CU que faltan implementar (alcance: todos menos el CU033)
+## 6. ⚪ CU de otras etapas (fuera del alcance de la etapa 8)
+
+> La etapa 8 pide implementar sólo los CU con diagrama de secuencia de las etapas 5 y 6. Esta sección queda como
+> referencia por si la cátedra amplía el alcance. El CU022 ya está implementado.
 
 Para cada uno: pantalla `UI_*`, gestor, DAO, DTO, endpoints, tests y **diagrama de secuencia** (o al menos actualizar el diagrama de clases), para no violar la regla 10.
 
@@ -245,8 +254,8 @@ Para cada uno: pantalla `UI_*`, gestor, DAO, DTO, endpoints, tests y **diagrama 
 
 ## 7. 🔴 Documentación y entrega
 
-1. Commitear `docs/TP8_Caraballo_Causero_Diaz_Faccioli.pdf` (hoy está sin trackear).
-2. Mergear `docs/correcciones-entrega-final` a `main` con un PR: el TP8 cita el repositorio y `main` no tiene la versión final.
+1. ✅ Commitear el TP8 (PDF y Word) y las fuentes de sus diagramas.
+2. Mergear `docs/correcciones-entrega-final` a `main` con un PR (lo hace el grupo): el TP8 cita el repositorio y `main` no tiene la versión final.
 3. **Actualizar el TP8** cuando entren los CU nuevos: tabla de alcance (sección 2), correspondencia diseño ↔ código (sección 5), API REST (sección 11), DER con las tablas y columnas nuevas, y diagramas de secuencia de los CU nuevos.
 4. **Sección de decisiones de diseño** en el TP8 o en el README, con todo lo que el enunciado deja abierto: puntaje total = promedio de competencias, persistencia de la evaluación en Finalizar, LDAP simulado, Singleton con Spring, snapshot del modelo y formato de errores. Un docente valora mucho que las decisiones estén escritas y no tener que adivinarlas.
 5. Verificar que el **diagrama de clases final** tenga los métodos reales (pendiente del DEATHNOTE): `responderBloque`, `prepararIngresoCuestionario`, `armarCuestionario`, `emitirOrdenMerito`, `existeDuplicada`, `contarPorFactor`, `generarClaveAleatoria`, `ResultadoEvaluacionDAO` y `OrdenMeritoDAO`.
