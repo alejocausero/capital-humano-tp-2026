@@ -318,18 +318,6 @@ class GestorEvaluacionTest {
             assertTrue(gestor.generarNombreArchivoExcel("Dev Sr/2").matches("\\d{4}-\\d{2}-\\d{2}-\\d{2}-\\d{2}-Dev_Sr_2\\.xls"));
             assertTrue(gestor.generarNombreArchivoExcel(null).endsWith("-Evaluacion.xls"));
         }
-
-        @Test
-        @DisplayName("obtenerCandidatosEvaluados filtra por empresa")
-        void candidatosEvaluadosPorEmpresa() {
-            Evaluacion propia = evaluacion(1, "Activo");
-            Evaluacion otraEmpresa = evaluacion(2, "Activo");
-            otraEmpresa.setEmpresa(new Empresa(2, "OTRA"));
-            when(evaluacionDAO.buscarPorPuesto(devSr)).thenReturn(List.of(propia, otraEmpresa));
-
-            assertEquals(List.of(propia), gestor.obtenerCandidatosEvaluados(devSr, techSolutions));
-            assertEquals(2, gestor.obtenerCandidatosEvaluados(devSr, null).size());
-        }
     }
 
     // ------------------------------------------------------------------ CU026: ingreso
@@ -533,14 +521,6 @@ class GestorEvaluacionTest {
             ev.getCuestionario().setHashTokenSesion(null);
             assertThrows(AccesoDenegadoException.class, () -> gestor.validarSesionCandidato(1, "token-valido"),
                     "sin autenticacion previa no hay sesion");
-        }
-
-        @Test
-        @DisplayName("autenticacion solo por clave")
-        void porClave() {
-            when(candidatoDAO.buscarPorClaveIngreso("ABCD1234")).thenReturn(perez);
-            assertSame(perez, gestor.autenticarCandidatoPorClave("ABCD1234"));
-            assertThrows(NegocioException.class, () -> gestor.autenticarCandidatoPorClave("XXXX0000"));
         }
     }
 

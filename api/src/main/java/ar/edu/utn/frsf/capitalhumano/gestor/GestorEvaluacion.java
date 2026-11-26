@@ -327,20 +327,6 @@ public class GestorEvaluacion {
     }
 
     /**
-     * Obtiene las evaluaciones registradas para un puesto y empresa determinados.
-     *
-     * @param puesto puesto consultado
-     * @param empresa empresa consultada
-     * @return lista de {@link Evaluacion} coincidentes
-     */
-    public List<Evaluacion> obtenerCandidatosEvaluados(Puesto puesto, Empresa empresa) {
-        return daoFactory.getEvaluacionDAO().buscarPorPuesto(puesto).stream()
-                .filter(e -> empresa == null || (e.getEmpresa() != null
-                        && e.getEmpresa().getIdEmpresa() == empresa.getIdEmpresa()))
-                .collect(Collectors.toList());
-    }
-
-    /**
      * Autentica a un candidato mediante su tipo de documento, numero de documento y clave de ingreso
      * (CU001 / precondicion CU026), verificando que posea un cuestionario vigente.
      *
@@ -406,21 +392,6 @@ public class GestorEvaluacion {
             throw new AccesoDenegadoException(
                     "La sesion del cuestionario no es valida o expiro. Vuelva a ingresar con su documento y clave.");
         }
-    }
-
-    /**
-     * Autentica a un candidato exclusivamente mediante su clave de ingreso.
-     *
-     * @param clave clave alfanumerica de ingreso
-     * @return instancia de {@link Candidato} autenticada
-     * @exception NegocioException si la clave no corresponde a ningun candidato
-     */
-    public Candidato autenticarCandidatoPorClave(String clave) {
-        Candidato c = daoFactory.getCandidatoDAO().buscarPorClaveIngreso(clave);
-        if (c == null) {
-            throw new NegocioException("La clave de ingreso no es valida.");
-        }
-        return c;
     }
 
     /**

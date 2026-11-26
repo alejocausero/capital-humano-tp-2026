@@ -111,21 +111,6 @@ public class CandidatoDAOImpl implements CandidatoDAO {
     }
 
     /**
-     * Busca un candidato por su clave de ingreso activa.
-     *
-     * @param clave clave alfanumerica de ingreso
-     * @return instancia de {@link Candidato} o {@code null} si no coincide
-     */
-    @Override
-    public Candidato buscarPorClaveIngreso(String clave) {
-        List<Candidato> lista = jdbcTemplate.query(
-                "SELECT id_candidato, nombre, apellido, tipo_documento, nro_documento, clave_ingreso, email " +
-                        "FROM candidato WHERE clave_ingreso = ?",
-                candidatoMapper, clave);
-        return lista.isEmpty() ? null : lista.get(0);
-    }
-
-    /**
      * Recupera todos los candidatos registrados ordenados por apellido y nombre.
      *
      * @return lista completa de {@link Candidato}

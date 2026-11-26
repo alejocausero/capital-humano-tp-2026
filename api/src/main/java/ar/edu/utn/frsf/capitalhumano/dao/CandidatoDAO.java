@@ -44,14 +44,6 @@ public interface CandidatoDAO {
     List<Candidato> buscarPorCriterios(String apellido, String nombre, int nro);
 
     /**
-     * Busca un candidato a partir de su clave de ingreso activa.
-     *
-     * @param clave clave alfanumerica de ingreso
-     * @return instancia de {@link Candidato} o {@code null} si no coincide
-     */
-    Candidato buscarPorClaveIngreso(String clave);
-
-    /**
      * Recupera todos los candidatos registrados en el sistema.
      *
      * @return lista completa de {@link Candidato}
