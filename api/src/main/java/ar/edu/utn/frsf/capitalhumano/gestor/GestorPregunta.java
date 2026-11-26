@@ -348,32 +348,21 @@ public class GestorPregunta {
         if (dto == null) {
             throw new NegocioException("Los datos de la pregunta son obligatorios.");
         }
-        List<String> errores = new ArrayList<>();
+        List<String> omitidos = new ArrayList<>();
+        List<String> largos = new ArrayList<>();
         if (dto.getIdCompetencia() <= 0) {
-            errores.add("Competencia");
+            omitidos.add("Competencia");
         }
         if (dto.getIdFactor() <= 0) {
-            errores.add("Factor");
+            omitidos.add("Factor");
         }
-        if (dto.getNombre() == null || dto.getNombre().trim().isEmpty()) {
-            errores.add("Nombre de Pregunta");
-        } else if (dto.getNombre().trim().length() > 100) {
-            throw new NegocioException("El Nombre de Pregunta excede la longitud maxima permitida (100 caracteres).");
-        }
-        if (dto.getTextoPregunta() == null || dto.getTextoPregunta().trim().isEmpty()) {
-            errores.add("Texto de Pregunta");
-        } else if (dto.getTextoPregunta().trim().length() > 500) {
-            throw new NegocioException("El Texto de Pregunta excede la longitud maxima permitida (500 caracteres).");
-        }
-        if (dto.getDescripcion() != null && dto.getDescripcion().trim().length() > 500) {
-            throw new NegocioException("La Descripcion excede la longitud maxima permitida (500 caracteres).");
-        }
+        revisarCampo(dto.getNombre(), "Nombre de Pregunta", 100, true, omitidos, largos);
+        revisarCampo(dto.getTextoPregunta(), "Texto de Pregunta", 500, true, omitidos, largos);
+        revisarCampo(dto.getDescripcion(), "Descripcion", 500, false, omitidos, largos);
         if (dto.getIdOpcionRespuesta() <= 0) {
-            errores.add("Opcion de Respuesta");
+            omitidos.add("Opcion de Respuesta");
         }
-        if (!errores.isEmpty()) {
-            throw new NegocioException("Faltan completar los siguientes campos obligatorios: " + String.join(", ", errores));
-        }
+        lanzarSiHayErrores(omitidos, largos);
     }
 
     /**
@@ -392,7 +381,14 @@ public class GestorPregunta {
         if (dto.getIdOpcionRespuesta() <= 0) {
             omitidos.add("Opcion de Respuesta");
         }
+        lanzarSiHayErrores(omitidos, largos);
+    }
 
+    /**
+     * Flujos 2.A y 2.B del CU021 y del CU022: informa en un solo mensaje TODOS los campos omitidos
+     * y TODOS los que exceden su longitud maxima.
+     */
+    private void lanzarSiHayErrores(List<String> omitidos, List<String> largos) {
         List<String> partes = new ArrayList<>();
         if (!omitidos.isEmpty()) {
             partes.add("Faltan completar los siguientes campos obligatorios: " + String.join(", ", omitidos) + ".");

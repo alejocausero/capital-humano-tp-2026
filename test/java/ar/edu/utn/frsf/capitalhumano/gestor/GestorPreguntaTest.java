@@ -322,6 +322,16 @@ class GestorPreguntaTest {
         }
 
         @Test
+        @DisplayName("flujo 2.B: informa todos los campos que exceden su longitud en un solo mensaje")
+        void todasLasLongitudes() {
+            PreguntaDTO dto = altaValida();
+            dto.setNombre("N".repeat(101));
+            dto.setTextoPregunta("T".repeat(501));
+            NegocioException ex = assertThrows(NegocioException.class, () -> gestor.altaPregunta(dto));
+            assertTrue(ex.getMessage().contains("Nombre de Pregunta (maximo 100 caracteres), Texto de Pregunta (maximo 500 caracteres)"));
+        }
+
+        @Test
         @DisplayName("controla la longitud maxima del nombre, el texto y la descripcion")
         void longitudes() {
             PreguntaDTO nombreLargo = altaValida();

@@ -345,7 +345,7 @@ function v21() {
   const items = o ? `<div class="grid-wrap"><table class="grid"><thead><tr><th class="num">Orden</th><th>Ítem de la opción</th><th class="num">Ponderación</th></tr></thead><tbody>` +
     o.items.map((it, i) => `<tr><td class="num">${i + 1}</td><td>${esc(it)}</td><td class="num" style="width:140px"><input type="number" step="0.5" min="0" aria-label="Ponderación de ${esc(it)}" class="${bad('pond')}" data-bind="c21.pond.${i}" data-on="c21sum" value="${esc(s.pond[i])}"></td></tr>`).join('') +
     `</tbody></table></div><div class="row end">Suma de ponderaciones: <span id="sum" class="sum"></span></div>` : `<div class="empty">Elegí una opción de respuesta para ponderar sus ítems.</div>`;
-  const done = s.done ? `<div class="dialog" role="alertdialog"><b>La pregunta «${esc(s.done)}» se registró correctamente.</b><span>¿Desea cargar otra?</span><div class="row end"><button class="btn" data-a="c21no">No</button><button class="btn pri" data-a="c21si">Sí</button></div></div>` : '';
+  const done = s.done ? `<div class="dialog" role="alertdialog"><b>La Pregunta «${esc(s.done)}» se ha creado correctamente</b><span>¿Desea cargar otra?</span><div class="row end"><button class="btn" data-a="c21no">NO</button><button class="btn pri" data-a="c21si">SI</button></div></div>` : '';
   return `<h2 class="title">Dar de alta pregunta</h2>
   ${msgHTML(s.msg)}${done}
   <fieldset${s.done ? ' disabled' : ''}><legend>Datos de la pregunta</legend><div class="fields">

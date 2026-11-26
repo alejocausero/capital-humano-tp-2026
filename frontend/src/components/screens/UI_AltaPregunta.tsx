@@ -113,10 +113,10 @@ export function UI_AltaPregunta() {
       abrirModal({
         tono: 'ok',
         titulo: 'Pregunta creada',
-        cuerpo: <><p style={{ margin: 0 }}>La pregunta <i>{creada.nombre}</i> se ha creado correctamente.</p><p style={{ margin: 0, fontWeight: 600, color: 'var(--ink)' }}>¿Desea cargar otra?</p></>,
+        cuerpo: <><p style={{ margin: 0 }}>La Pregunta <i>{creada.nombre}</i> se ha creado correctamente</p><p style={{ margin: 0, fontWeight: 600, color: 'var(--ink)' }}>¿Desea cargar otra?</p></>,
         botones: [
-          { label: 'No', onClick: () => { cerrarModal(); router.push('/preguntas'); } },
-          { label: 'Sí', primario: true, onClick: () => { cerrarModal(); limpiar(); } },
+          { label: 'NO', onClick: () => { cerrarModal(); router.push('/preguntas'); } },
+          { label: 'SI', primario: true, onClick: () => { cerrarModal(); limpiar(); } },
         ],
       });
     } catch (ex) {
