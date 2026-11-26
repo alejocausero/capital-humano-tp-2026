@@ -679,9 +679,10 @@ let route = 'cu020';
 const screen = document.getElementById('screen');
 function render() {
   const r = ROUTES[route];
-  const link = k => `<a href="#${k}" data-nav="${k}"${k === route ? ' aria-current="page"' : ''}><b>${k.toUpperCase()}</b><span>${ROUTES[k].name}</span></a>`;
+  // El alta (CU021) no tiene entrada propia en el menú: se abre con el botón Nuevo de Preguntas (CU020).
+  const link = k => `<a href="#${k}" data-nav="${k}"${k === route || (k === 'cu020' && route === 'cu021') ? ' aria-current="page"' : ''}><b>${k.toUpperCase()}</b><span>${ROUTES[k].name}</span></a>`;
   document.getElementById('tabs').innerHTML =
-    '<div class="group">Consultor</div>' + ['cu020', 'cu021', 'cu025', 'cu028'].map(link).join('') +
+    '<div class="group">Consultor</div>' + ['cu020', 'cu025', 'cu028'].map(link).join('') +
     '<div class="group">Candidato</div>' + link('cu026') +
     '<div class="foot">Versión offline con los datos de prueba de <span class="mono">seed_datos.sql</span>. La versión real está en <span class="mono">frontend/</span>.</div>';
   document.getElementById('cls').textContent = r.cls();

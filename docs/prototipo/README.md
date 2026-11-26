@@ -13,8 +13,7 @@ para ingresar al cuestionario). Al recargar la página vuelven los datos origina
 
 | Menú | Caso de uso |
 |---|---|
-| Preguntas | CU020 – Gestionar preguntas (incluye la baja, CU023) |
-| Nueva pregunta | CU021 – Dar de alta pregunta (incluye Generar con IA, CU033) |
+| Preguntas | CU020 – Gestionar preguntas. Desde ahí, el botón Nuevo abre el CU021 – Dar de alta pregunta (con Generar con IA, CU033) y Eliminar, el CU023 |
 | Evaluar candidatos | CU025 – Evaluar a candidatos |
 | Portal del candidato | CU026 – Completar cuestionario (portal del candidato) |
 | Orden de mérito | CU028 – Emitir orden de mérito |
@@ -25,7 +24,7 @@ para ingresar al cuestionario). Al recargar la página vuelven los datos origina
 - Buscar sin completar ningún criterio → error (Flujo 4.A).
 - Modificar o Eliminar sin seleccionar una fila → "Debe seleccionar una pregunta" (Flujos 5.A / 5.B).
 
-**Nueva pregunta**
+**Nueva pregunta** (botón Nuevo de Preguntas)
 - Ponderaciones que no suman 10 → la suma se marca en rojo y Aceptar lo rechaza.
 - Duplicado por texto: Competencia `GESTION DE PROYECTOS`, Factor `GESTION DEL ALCANCE`, cualquier nombre y el texto
   `LA DESCOMPOSICION DE ESTRUCTURA DE TRABAJO (WBS) FORMA PARTE DE LA DEFINICION DEL ALCANCE?`.
