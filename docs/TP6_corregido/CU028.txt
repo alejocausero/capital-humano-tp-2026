@@ -1,0 +1,227 @@
+@startuml
+skinparam style strictuml
+skinparam sequenceMessageAlign center
+
+' CU028 - Emitir orden de merito (version corregida para que coincida con la implementacion)
+' Correcciones respecto del TP6:
+'  - Se modela la carga del combo de Empresas al abrir la pantalla y la busqueda de la
+'    empresa por ID (EmpresaDAO).
+'  - El gestor tambien valida que se haya ingresado al menos un criterio.
+'  - La emision se realiza con emitirOrdenMerito(codigoPuesto, idsEvaluaciones, emisor);
+'    una lista vacia equivale a la opcion TODAS.
+'  - El resultado de cada evaluacion completa se recupera de ResultadoEvaluacionDAO y solo
+'    se calcula (y guarda) si todavia no existe.
+'  - Se agrega el grupo de candidatos que completaron pero no alcanzaron las ponderaciones
+'    minimas (pedido por el enunciado).
+'  - Se persiste el OrdenMerito generado (OrdenMeritoDAO).
+
+actor "Consultor" as consultor
+participant "UI_EmitirOrdenMerito" as uiEmitir
+participant "GestorPuesto" as gestorPuesto
+participant "GestorOrdenMerito" as gestorOM
+participant "EmpresaDAO" as daoEmp
+participant "PuestoDAO" as daoPuesto
+participant "EvaluacionDAO" as daoEval
+participant "ResultadoEvaluacionDAO" as daoRes
+participant "OrdenMeritoDAO" as daoOM
+participant "UI_ResultadoOrdenMerito" as uiResultado
+
+consultor -> uiEmitir : Selecciona del menú la opción "Orden de Méritos" (Paso 1)
+activate uiEmitir
+
+' ---- Carga del combo de empresas ----
+uiEmitir -> gestorPuesto : obtenerEmpresas()
+activate gestorPuesto
+gestorPuesto -> daoEmp : buscarTodos()
+activate daoEmp
+daoEmp --> gestorPuesto : List<Empresa>
+deactivate daoEmp
+gestorPuesto --> uiEmitir : List<Empresa>
+deactivate gestorPuesto
+
+uiEmitir -> uiEmitir : mostrar()
+uiEmitir --> consultor : Presenta pantalla con criterios (Código, Nombre del Puesto, Empresa) y botones Buscar y Cancelar (Paso 2)
+
+break El actor presiona el botón "Cancelar" (Flujo 2.A)
+    consultor -> uiEmitir : Presiona "Cancelar"
+    uiEmitir -> uiEmitir : cerrar()
+    uiEmitir --> consultor : Finaliza CU
+end
+
+consultor -> uiEmitir : Ingresa al menos un criterio y presiona "Buscar" (Paso 3)
+uiEmitir -> uiEmitir : validarCampos()
+
+alt No se ingresó ningún criterio de búsqueda
+    uiEmitir -> uiEmitir : mostrarErrores()
+    uiEmitir --> consultor : Indica que debe completar al menos un criterio
+
+else Hay al menos un criterio
+    uiEmitir -> gestorOM : buscarPuestosConEvaluaciones(codigo, nombre, idEmpresa)
+    activate gestorOM
+
+    gestorOM -> gestorOM : validarAlMenosUnCriterio()
+
+    opt Se indicó Empresa
+        gestorOM -> daoEmp : buscarPorId(idEmpresa)
+        activate daoEmp
+        daoEmp --> gestorOM : Empresa
+        deactivate daoEmp
+    end
+
+    gestorOM -> daoPuesto : buscar(codigo, nombre, empresa)
+    activate daoPuesto
+    daoPuesto --> gestorOM : List<Puesto>
+    deactivate daoPuesto
+
+    loop Por cada puesto encontrado
+        gestorOM -> daoEval : buscarPorPuesto(puesto)
+        activate daoEval
+        daoEval --> gestorOM : List<Evaluacion>
+        deactivate daoEval
+
+        gestorOM -> daoEval : buscarCompletasPorPuesto(puesto)
+        activate daoEval
+        daoEval --> gestorOM : List<Evaluacion>
+        deactivate daoEval
+
+        gestorOM -> gestorOM : armar PuestoDTO (cantidadCandidatos, evaluacionesCompletas)
+    end
+
+    gestorOM --> uiEmitir : List<PuestoDTO>
+    deactivate gestorOM
+
+    uiEmitir -> uiEmitir : actualizar()
+    uiEmitir --> consultor : Presenta grilla: código, nombre, empresa, candidatos y evaluaciones completas (Paso 4)
+
+    loop Selección de puesto en la grilla
+        consultor -> uiEmitir : Selecciona un puesto y pulsa "Emitir el orden de mérito" (Paso 5)
+
+        uiEmitir -> gestorOM : obtenerEvaluacionesDePuestoDTO(codigoPuesto)
+        activate gestorOM
+
+        gestorOM -> gestorOM : obtenerPuestoValido(codigoPuesto)
+        gestorOM -> daoPuesto : buscarPorCodigo(codigoPuesto)
+        activate daoPuesto
+        daoPuesto --> gestorOM : Puesto
+        deactivate daoPuesto
+
+        gestorOM -> daoEval : buscarPorPuesto(puesto)
+        activate daoEval
+        daoEval --> gestorOM : List<Evaluacion>
+        deactivate daoEval
+
+        alt El puesto no posee evaluaciones (Flujo 6.A)
+            gestorOM --> uiEmitir : NegocioException("El puesto no posee evaluaciones")
+            uiEmitir -> uiEmitir : mostrarErrorSinEvaluaciones()
+            uiEmitir --> consultor : Muestra mensaje indicando la situación y vuelve al paso 4
+
+        else El puesto posee evaluaciones (Paso 6)
+            gestorOM --> uiEmitir : List<EvaluacionDTO>
+            deactivate gestorOM
+
+            uiEmitir --> consultor : Solicita seleccionar evaluación/es o la opción TODAS
+
+            alt El actor selecciona la opción "TODAS"
+                consultor -> uiEmitir : Selecciona "TODAS"
+                uiEmitir -> uiEmitir : idsEvaluaciones = lista vacía
+            else El actor selecciona evaluación/es específica/s
+                consultor -> uiEmitir : Selecciona evaluación/es
+                uiEmitir -> uiEmitir : idsEvaluaciones = seleccionadas
+            end
+
+            consultor -> uiEmitir : Confirma la emisión
+            uiEmitir -> gestorOM : emitirOrdenMerito(codigoPuesto, idsEvaluaciones, emisor)
+            activate gestorOM
+
+            gestorOM -> daoPuesto : buscarPorCodigo(codigoPuesto)
+            activate daoPuesto
+            daoPuesto --> gestorOM : Puesto
+            deactivate daoPuesto
+
+            gestorOM -> daoEval : buscarPorPuesto(puesto)
+            activate daoEval
+            daoEval --> gestorOM : List<Evaluacion>
+            deactivate daoEval
+
+            opt Se seleccionaron evaluaciones específicas
+                loop Por cada idEvaluacion seleccionado
+                    gestorOM -> daoEval : buscarPorId(idEvaluacion)
+                    activate daoEval
+                    daoEval --> gestorOM : Evaluacion
+                    deactivate daoEval
+                    gestorOM -> gestorOM : verificar que pertenezca al puesto
+                end
+            end
+
+            gestorOM -> gestorOM : generarOrdenMerito(puesto, seleccionadas, emisor)
+            activate gestorOM
+
+            ' ---- clasificarCandidatos ----
+            loop Por cada evaluación seleccionada
+                gestorOM -> daoEval : buscarPorId(idEvaluacion)
+                activate daoEval
+                daoEval --> gestorOM : Evaluacion (con su Cuestionario)
+                deactivate daoEval
+
+                alt El cuestionario está "Completo"
+                    gestorOM -> daoRes : buscarPorEvaluacion(idEvaluacion)
+                    activate daoRes
+                    daoRes --> gestorOM : ResultadoEvaluacion o null
+                    deactivate daoRes
+
+                    opt No existe resultado calculado
+                        create "res : ResultadoEvaluacion" as res
+                        gestorOM -> res : <<create>>(evaluacion)
+                        gestorOM -> res : calcularResultado()
+                        activate res
+                        res --> gestorOM : void
+                        deactivate res
+                        gestorOM -> daoRes : guardar(res)
+                        activate daoRes
+                        daoRes --> gestorOM : void
+                        deactivate daoRes
+                    end
+
+                    alt res.isAprobado()
+                        gestorOM -> gestorOM : aprobados.add(res)
+                    else No alcanzó las ponderaciones mínimas
+                        gestorOM -> gestorOM : noAlcanzaron.add(res)
+                    end
+                else Cuestionario no completo
+                    gestorOM -> gestorOM : noCompletas.add(evaluacion)
+                end
+            end
+
+            gestorOM -> gestorOM : ordenarAprobadosPorPuntaje(aprobados)
+            gestorOM -> gestorOM : ordenarAprobadosPorPuntaje(noAlcanzaron)
+            gestorOM -> gestorOM : agruparRestoPorEstado(noCompletas)
+
+            create "orden : OrdenMerito" as orden
+            gestorOM -> orden : <<create>>(puesto, empresa, emisor, aprobados, noAlcanzaron, noCompletas)
+
+            gestorOM -> daoOM : guardar(orden)
+            activate daoOM
+            daoOM --> gestorOM : void
+            deactivate daoOM
+            deactivate gestorOM
+
+            gestorOM -> gestorOM : convertirAOrdenMeritoDTO(orden)
+            gestorOM --> uiEmitir : OrdenMeritoDTO (aprobados, noAlcanzaron, restoPorEstado)
+            deactivate gestorOM
+
+            uiEmitir -> uiResultado : <<create>>(OrdenMeritoDTO) (Paso 7)
+            deactivate uiEmitir
+            activate uiResultado
+
+            uiResultado -> uiResultado : mostrar()
+            uiResultado --> consultor : Emite el listado: aprobados ordenados por puntaje, candidatos que no alcanzaron las ponderaciones mínimas y resto agrupado por estado
+
+            consultor -> uiResultado : Selecciona imprimir (Paso 8)
+            uiResultado -> uiResultado : generarReporte()
+            uiResultado -> uiResultado : imprimir()
+            uiResultado --> consultor : Envía el listado a la impresora y finaliza CU (Pasos 9 y 10)
+            deactivate uiResultado
+        end
+    end
+end
+@enduml

@@ -1,0 +1,119 @@
+@startuml
+skinparam style strictuml
+skinparam sequenceMessageAlign center
+
+' CU020 - Gestionar Preguntas (version corregida segun devolucion de la etapa)
+' Correcciones:
+'  - Se valida que se haya ingresado al menos un criterio de busqueda (Flujo 4.A).
+'  - Competencia y Factor se obtienen directamente por ID (buscarPorId) en lugar de
+'    traer todas las competencias/factores y recorrerlas con buscarEnLista.
+'  - Se valida que el factor pertenezca a la competencia indicada.
+'  - Se informa error si el actor presiona Modificar/Eliminar sin seleccionar una pregunta.
+
+actor "Consultor" as consultor
+participant "UI_GestionPreguntas" as ui
+participant "GestorPregunta" as gestor
+participant "GestorCompetencia" as gestorComp
+participant "CompetenciaDAO" as daoComp
+participant "FactorDAO" as daoFact
+participant "PreguntaDAO" as dao
+
+consultor -> ui : Selecciona del menú la opción Preguntas
+activate ui
+ui --> consultor : Presenta pantalla inicial (Filtros, Buscar, Nuevo, Modificar, Eliminar, Salir)
+
+loop Mientras la pantalla esté abierta
+    break El actor presiona "Salir"
+        consultor -> ui : Presiona botón "Salir"
+        ui -> ui : salir()
+        ui --> consultor : Cierra pantalla
+        deactivate ui
+    end
+
+    alt El actor presiona "Nuevo" (Flujo 3.A)
+        consultor -> ui : Presiona botón "Nuevo"
+        ui -> ui : nuevo()
+        ui -> "UI_AltaPregunta" : Invoca CU021
+        "UI_AltaPregunta" --> ui : void
+        ui --> consultor : Actualiza la grilla
+
+    else El actor ingresa filtros y presiona "Buscar" (Pasos 3 y 4)
+        consultor -> ui : Ingresa criterios (Competencia, Factor, Nombre) y presiona "Buscar"
+        ui -> ui : validarCriterios()
+
+        alt No se ingresó ningún criterio (Flujo 4.A)
+            ui --> consultor : Mensaje "Debe ingresar al menos un criterio de búsqueda"
+        else Al menos un criterio ingresado
+            ui -> ui : filtroDTO = crearFiltroDTO(datos)
+            ui -> gestor : buscarPreguntas(filtroDTO.idComp, filtroDTO.idFactor, filtroDTO.nombre)
+            activate gestor
+
+            gestor -> gestor : validarAlMenosUnCriterio()
+
+            opt Se indicó Competencia
+                gestor -> gestorComp : obtenerCompetenciaPorId(filtroDTO.idComp)
+                activate gestorComp
+                gestorComp -> daoComp : buscarPorId(idComp)
+                activate daoComp
+                daoComp --> gestorComp : Competencia
+                deactivate daoComp
+                gestorComp --> gestor : competencia
+                deactivate gestorComp
+            end
+
+            opt Se indicó Factor
+                gestor -> gestorComp : obtenerFactorPorId(filtroDTO.idFactor)
+                activate gestorComp
+                gestorComp -> daoFact : buscarPorId(idFactor)
+                activate daoFact
+                daoFact --> gestorComp : Factor
+                deactivate daoFact
+                gestorComp --> gestor : factor
+                deactivate gestorComp
+            end
+
+            alt El factor no pertenece a la competencia
+                gestor --> ui : NegocioException("El factor seleccionado no pertenece a la competencia indicada")
+                ui --> consultor : Muestra mensaje de error
+            else Criterios consistentes
+                gestor -> dao : buscarPorCriterios(competencia, factor, nombre)
+                activate dao
+                dao --> gestor : List<Pregunta>
+                deactivate dao
+
+                gestor -> gestor : armarListaDTO(List<Pregunta>)
+                gestor --> ui : List<PreguntaDTO>
+                deactivate gestor
+
+                alt No hay preguntas coincidentes
+                    ui --> consultor : Mensaje "No se encontraron preguntas para los criterios ingresados"
+                else Hay preguntas coincidentes (Paso 5)
+                    ui --> consultor : Presenta grilla con las preguntas coincidentes
+                end
+            end
+        end
+
+    else El actor presiona "Modificar" (Flujo 5.A)
+        consultor -> ui : Presiona "Modificar"
+        alt No seleccionó ninguna pregunta
+            ui --> consultor : Mensaje "Debe seleccionar una pregunta"
+        else Pregunta seleccionada
+            ui -> ui : modificar(preguntaDTO.idPregunta)
+            ui -> "UI_ModificarPregunta" : Invoca CU022
+            "UI_ModificarPregunta" --> ui : void
+            ui --> consultor : Actualiza la grilla
+        end
+
+    else El actor presiona "Eliminar" (Flujo 5.B)
+        consultor -> ui : Presiona "Eliminar"
+        alt No seleccionó ninguna pregunta
+            ui --> consultor : Mensaje "Debe seleccionar una pregunta"
+        else Pregunta seleccionada
+            ui -> ui : eliminar(preguntaDTO.idPregunta)
+            ui -> "UI_BajaPregunta" : Invoca CU023
+            "UI_BajaPregunta" --> ui : void
+            ui --> consultor : Actualiza la grilla
+        end
+    end
+end
+@enduml

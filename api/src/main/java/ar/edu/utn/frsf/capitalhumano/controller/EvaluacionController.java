@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -43,6 +44,9 @@ import java.util.List;
 public class EvaluacionController {
 
     private final GestorCandidato gestorCandidato;
+    /** Encabezado con el token de sesion que recibe el candidato al autenticarse (CU026). */
+    static final String ENCABEZADO_TOKEN = "X-Token-Cuestionario";
+
     private final GestorEvaluacion gestorEvaluacion;
     private final GestorPuesto gestorPuesto;
     private final GestorCompetencia gestorCompetencia;
@@ -162,7 +166,10 @@ public class EvaluacionController {
      */
     @GetMapping("/{idEvaluacion}/cuestionario")
     @Operation(summary = "Obtener estado del cuestionario (CU026)", description = "Verifica plazos y devuelve instrucciones o bloque pendiente")
-    public ResponseEntity<CandidatoCuestionarioDTO> obtenerCuestionario(@PathVariable int idEvaluacion) {
+    public ResponseEntity<CandidatoCuestionarioDTO> obtenerCuestionario(
+            @PathVariable int idEvaluacion,
+            @RequestHeader(value = ENCABEZADO_TOKEN, required = false) String token) {
+        gestorEvaluacion.validarSesionCandidato(idEvaluacion, token);
         return ResponseEntity.ok(gestorEvaluacion.prepararIngresoCuestionario(idEvaluacion));
     }
 
@@ -175,7 +182,10 @@ public class EvaluacionController {
      */
     @PostMapping("/{idEvaluacion}/cuestionario/aceptar-instrucciones")
     @Operation(summary = "Aceptar instrucciones y armar cuestionario (CU026)", description = "Genera las preguntas aleatorias por factor, las agrupa en bloques y pasa a En Proceso")
-    public ResponseEntity<CandidatoCuestionarioDTO> aceptarInstrucciones(@PathVariable int idEvaluacion) {
+    public ResponseEntity<CandidatoCuestionarioDTO> aceptarInstrucciones(
+            @PathVariable int idEvaluacion,
+            @RequestHeader(value = ENCABEZADO_TOKEN, required = false) String token) {
+        gestorEvaluacion.validarSesionCandidato(idEvaluacion, token);
         return ResponseEntity.ok(gestorEvaluacion.armarCuestionario(idEvaluacion));
     }
 
@@ -191,7 +201,9 @@ public class EvaluacionController {
     @Operation(summary = "Responder bloque del wizard (CU026)", description = "Valida que todas las preguntas del bloque esten respondidas, persiste y avanza o finaliza")
     public ResponseEntity<CandidatoCuestionarioDTO> responderBloque(
             @PathVariable int idEvaluacion,
+            @RequestHeader(value = ENCABEZADO_TOKEN, required = false) String token,
             @RequestBody ResponderBloqueRequest request) {
+        gestorEvaluacion.validarSesionCandidato(idEvaluacion, token);
         return ResponseEntity.ok(gestorEvaluacion.responderBloque(
                 idEvaluacion,
                 request.getBloque(),

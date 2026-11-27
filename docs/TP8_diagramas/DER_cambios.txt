@@ -1,0 +1,100 @@
+@startuml DER_cambios
+' Cambios del esquema relacional en la revision final del TP8 (db/esquema_capital.sql).
+' Solo se muestran las tablas nuevas o modificadas y las tablas con las que se relacionan.
+' Las columnas agregadas se marcan con <<nuevo>>.
+
+hide circle
+skinparam linetype ortho
+skinparam classAttributeIconSize 0
+
+entity "cuestionario" as cuestionario {
+  * id_cuestionario : INTEGER <<PK>>
+  --
+  * id_evaluacion : INTEGER <<FK>>
+  * instrucciones : TEXT
+  * tiempo_limite : INTEGER
+  * estado : VARCHAR(30)
+  * clave_ingreso : VARCHAR(20)
+  * fecha_creacion : TIMESTAMP
+  fecha_inicio : TIMESTAMP
+  fecha_fin : TIMESTAMP
+  ultimo_ingreso : TIMESTAMP
+  * cantidad_accesos : INTEGER
+  * fecha_cambio_estado : TIMESTAMP <<nuevo>>
+  token_sesion : CHAR(64) <<nuevo>>
+}
+
+entity "cuestionario_pregunta" as cp {
+  * id_cuestionario : INTEGER <<PK, FK>>
+  * id_pregunta : INTEGER <<PK, FK>>
+  --
+  * orden_pregunta : INTEGER
+  * bloque : INTEGER
+  * texto_pregunta : VARCHAR(500) <<nuevo>>
+  * id_opcion : INTEGER <<FK>> <<nuevo>>
+}
+
+entity "cuestionario_pregunta_item" as cpi <<nueva>> {
+  * id_cuestionario : INTEGER <<PK, FK>>
+  * id_pregunta : INTEGER <<PK, FK>>
+  * orden : INTEGER <<PK>>
+  --
+  * descripcion : VARCHAR(250)
+  * ponderacion : NUMERIC(5,2)
+}
+
+entity "respuesta_completada" as rc {
+  * id_cuestionario : INTEGER <<PK, FK>>
+  * id_pregunta : INTEGER <<PK, FK>>
+  --
+  * id_opcion : INTEGER
+  * orden_item : INTEGER <<FK>>
+}
+
+entity "pregunta" as pregunta {
+  * id_pregunta : INTEGER <<PK>>
+  --
+  * nombre : VARCHAR(100) <<antes 120>>
+  * texto_pregunta : VARCHAR(500)
+  * eliminado : BOOLEAN
+}
+
+entity "opcion_respuesta" as opcion {
+  * id_opcion : INTEGER <<PK>>
+  --
+  * nombre : VARCHAR(120)
+}
+
+entity "auditoria" as auditoria <<nueva>> {
+  * id_auditoria : INTEGER <<PK>>
+  --
+  * fecha_hora : TIMESTAMP
+  * usuario : VARCHAR(15)
+  * accion : VARCHAR(20)
+  * entidad : VARCHAR(40)
+  * id_entidad : VARCHAR(30)
+  detalle : VARCHAR(300)
+}
+
+cuestionario ||--o{ cp : asigna
+pregunta ||--o{ cp : "se copia en"
+opcion ||--o{ cp : "opción copiada"
+cp ||--|{ cpi : "opciones copiadas"
+cp ||--o| rc : "se responde con"
+cpi ||--o{ rc : "ítem elegido"
+
+note right of auditoria
+  Registra las bajas lógicas (CU023 y,
+  con la misma tabla, CU011, CU015,
+  CU019 y CU031): usuario, fecha y hora.
+  No tiene claves foráneas: guarda la
+  entidad y su identificador como texto.
+end note
+
+note bottom of cpi
+  Copia del texto, las opciones y las ponderaciones
+  vigentes al armar el cuestionario. La baja o la
+  modificación posterior de la pregunta no altera
+  los cuestionarios ya armados (CU025).
+end note
+@enduml

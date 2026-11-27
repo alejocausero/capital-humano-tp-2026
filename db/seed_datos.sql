@@ -126,12 +126,27 @@ INSERT INTO cuestionario (id_cuestionario, id_evaluacion, instrucciones, tiempo_
                                                                                                                                                                                               (3, 3, 'Lea atentamente cada pregunta antes de responder.', 45, 'Completo', 'IJKL9012', '2026-11-10 10:50:00', '2026-11-10 10:55:00', '2026-11-10 11:30:00', '2026-11-10 11:30:00', 1),
                                                                                                                                                                                               (4, 4, 'Lea atentamente cada pregunta antes de responder.', 45, 'Completo', 'MNOP3456', '2026-11-11 14:40:00', '2026-11-11 14:45:00', '2026-11-11 15:20:00', '2026-11-11 15:20:00', 1),
                                                                                                                                                                                               (5, 5, 'Lea atentamente cada pregunta antes de responder.', 45, 'Completo', 'QRST7890', '2026-11-12 09:30:00', '2026-11-12 09:35:00', '2026-11-12 10:15:00', '2026-11-12 10:15:00', 1),
-                                                                                                                                                                                              (6, 6, 'Lea atentamente cada pregunta antes de responder.', 45, 'Incompleto', 'UVWX1122', '2026-11-13 09:00:00', '2026-11-13 09:05:00', NULL, '2026-11-13 09:51:00', 2);
+                                                                                                                                                                                              (6, 6, 'Lea atentamente cada pregunta antes de responder.', 45, 'Incompleto', 'UVWX1122', '2026-11-13 09:00:00', '2026-11-13 09:05:00', NULL, '2026-11-13 09:32:00', 2);
+
+-- Fecha del ultimo cambio de estado de cada cuestionario. El 6 paso a Incompleto al vencer el tiempo (09:05 + 45 min),
+-- despues de su ultimo ingreso (09:32).
+UPDATE cuestionario SET fecha_cambio_estado = COALESCE(fecha_fin, fecha_inicio, fecha_creacion);
+UPDATE cuestionario SET fecha_cambio_estado = '2026-11-13 09:51:00' WHERE id_cuestionario = 6;
 
 -- Preguntas precargadas del Cuestionario 2 (En Proceso - Bloque 1 respondido, Bloque 2 pendiente)
-INSERT INTO cuestionario_pregunta (id_cuestionario, id_pregunta, orden_pregunta, bloque) VALUES
-                                                                                             (2, 1, 1, 1), (2, 4, 2, 1), (2, 6, 3, 1),
-                                                                                             (2, 8, 4, 2), (2, 11, 5, 2), (2, 13, 6, 2);
+-- Se copian el texto, la opcion de respuesta y sus ponderaciones, igual que al armar un cuestionario desde la aplicacion.
+INSERT INTO cuestionario_pregunta (id_cuestionario, id_pregunta, orden_pregunta, bloque, texto_pregunta, id_opcion)
+SELECT 2, p.id_pregunta, v.orden, v.bloque, p.texto_pregunta, p.id_opcion
+FROM (VALUES (1, 1, 1), (4, 2, 1), (6, 3, 1), (8, 4, 2), (11, 5, 2), (13, 6, 2)) AS v(id_pregunta, orden, bloque)
+         JOIN pregunta p ON p.id_pregunta = v.id_pregunta;
+
+INSERT INTO cuestionario_pregunta_item (id_cuestionario, id_pregunta, orden, descripcion, ponderacion)
+SELECT cp.id_cuestionario, cp.id_pregunta, ir.orden, ir.descripcion, COALESCE(pip.ponderacion, ir.ponderacion)
+FROM cuestionario_pregunta cp
+         JOIN item_respuesta ir ON ir.id_opcion = cp.id_opcion
+         LEFT JOIN pregunta_item_ponderacion pip
+                   ON pip.id_pregunta = cp.id_pregunta AND pip.id_opcion = ir.id_opcion AND pip.orden = ir.orden
+WHERE cp.id_cuestionario = 2;
 
 INSERT INTO respuesta_completada (id_cuestionario, id_pregunta, id_opcion, orden_item) VALUES
                                                                                            (2, 1, 1, 1), (2, 4, 1, 1), (2, 6, 1, 1);

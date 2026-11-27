@@ -30,6 +30,7 @@ public class CandidatoCuestionarioDTO {
     private int totalBloques;
     private List<PreguntaCuestionarioDTO> preguntas;
     private String estadoCuestionario;
+    private String tokenSesion;
 
     /**
      * Constructor por defecto que inicializa la lista de preguntas vacia.
@@ -288,5 +289,24 @@ public class CandidatoCuestionarioDTO {
      */
     public void setEstadoCuestionario(String estadoCuestionario) {
         this.estadoCuestionario = estadoCuestionario;
+    }
+
+    /**
+     * Obtiene el token de sesion del candidato. Solo viaja en la respuesta de la autenticacion;
+     * el cliente lo envia en el encabezado {@code X-Token-Cuestionario} de los pedidos siguientes.
+     *
+     * @return token de sesion, o {@code null} fuera de la autenticacion
+     */
+    public String getTokenSesion() {
+        return tokenSesion;
+    }
+
+    /**
+     * Establece el token de sesion del candidato.
+     *
+     * @param tokenSesion token de sesion emitido al autenticar
+     */
+    public void setTokenSesion(String tokenSesion) {
+        this.tokenSesion = tokenSesion;
     }
 }

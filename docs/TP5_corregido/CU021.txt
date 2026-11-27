@@ -1,0 +1,184 @@
+@startuml
+skinparam style strictuml
+skinparam sequenceMessageAlign center
+
+' CU021 - Dar de Alta Pregunta (version corregida segun devolucion de la etapa)
+' Correcciones:
+'  - Al abrir la pantalla se cargan los combos de Competencias y Opciones de Respuesta,
+'    y al elegir una competencia se cargan sus Factores.
+'  - Se modelan los items de la opcion de respuesta con su ponderacion (la suma debe ser 10).
+'  - Competencia, Factor y Opcion de Respuesta se obtienen por ID (buscarPorId).
+'  - El duplicado se valida por nombre O por texto de la pregunta (existeDuplicada).
+
+actor "Consultor" as consultor
+participant "UI_AltaPregunta" as ui
+participant "GestorPregunta" as gestor
+participant "GestorCompetencia" as gestorComp
+participant "CompetenciaDAO" as daoComp
+participant "FactorDAO" as daoFact
+participant "OpcionRespuestaDAO" as daoOpc
+participant "PreguntaDAO" as dao
+
+-> ui : <<create>>
+activate ui
+
+' ---- Carga inicial de combos (Paso 1) ----
+ui -> gestorComp : obtenerCompetencias()
+activate gestorComp
+gestorComp -> daoComp : buscarTodos()
+activate daoComp
+daoComp --> gestorComp : List<Competencia>
+deactivate daoComp
+gestorComp --> ui : List<Competencia>
+deactivate gestorComp
+
+ui -> gestorComp : obtenerOpcionesRespuesta()
+activate gestorComp
+gestorComp -> daoOpc : buscarTodos()
+activate daoOpc
+daoOpc --> gestorComp : List<OpcionRespuesta> (con sus ItemRespuesta)
+deactivate daoOpc
+gestorComp --> ui : List<OpcionRespuesta>
+deactivate gestorComp
+
+ui -> ui : cargarCombos(competencias, opcionesRespuesta)
+ui --> consultor : Presenta pantalla de Alta con combos (Competencia, Factor, Opción de Respuesta), campos (Nombre, Texto, Descripción) y botones "Generar con IA" / "Aceptar" / "Cancelar" (Paso 1)
+
+loop Ingreso de múltiples preguntas
+
+    break El actor presiona "Cancelar"
+        consultor -> ui : Presiona "Cancelar"
+        ui -> ui : cancelar()
+        ui -> ui : cerrar()
+        ui --> consultor : Cierra pantalla sin guardar cambios
+        deactivate ui
+    end
+
+    ' ---- Seleccion de competencia: carga de factores ----
+    consultor -> ui : Selecciona una Competencia
+    ui -> gestorComp : obtenerFactoresPorCompetencia(competencia)
+    activate gestorComp
+    gestorComp -> daoFact : buscarPorCompetencia(competencia)
+    activate daoFact
+    daoFact --> gestorComp : List<Factor>
+    deactivate daoFact
+    gestorComp --> ui : List<Factor>
+    deactivate gestorComp
+    ui --> consultor : Carga el combo de Factores de la competencia
+
+    ' ---- Seleccion de opcion de respuesta: carga de items a ponderar ----
+    consultor -> ui : Selecciona una Opción de Respuesta
+    ui -> ui : mostrarItems(opcionRespuesta.getItems())
+    ui --> consultor : Muestra los ítems de la opción con un campo de ponderación por ítem
+
+    alt El actor presiona "Generar con IA"
+        consultor -> ui : Presiona "Generar con IA"
+        ui -> ui : abrirGeneracionIA()
+        ui -> "UI_GeneracionIA" : Invoca CU033
+        "UI_GeneracionIA" --> ui : Retorna datos autocompletados
+        ui --> consultor : Completa los campos con los datos sugeridos para revisar
+
+    else El actor ingresa datos, pondera los ítems y presiona "Aceptar"
+        consultor -> ui : Completa Nombre, Texto, Descripción, ponderaciones y presiona "Aceptar"
+        ui -> ui : validarCampos()
+
+        alt Faltan datos, longitud excedida o la suma de ponderaciones != 10
+            ui -> ui : mostrarErrores()
+            ui --> consultor : Muestra los campos con error / "La suma de las ponderaciones debe ser 10"
+
+        else Validaciones de formato superadas
+            ui -> ui : preguntaDTO = crearPreguntaDTO(datos, List<ItemRespuestaDTO>)
+            ui -> gestor : altaPregunta(preguntaDTO)
+            activate gestor
+
+            gestor -> gestor : validarDatosAlta(preguntaDTO)
+
+            gestor -> gestorComp : obtenerCompetenciaPorId(preguntaDTO.idCompetencia)
+            activate gestorComp
+            gestorComp -> daoComp : buscarPorId(idCompetencia)
+            activate daoComp
+            daoComp --> gestorComp : Competencia
+            deactivate daoComp
+            gestorComp --> gestor : competencia
+            deactivate gestorComp
+
+            gestor -> gestorComp : obtenerFactorPorId(preguntaDTO.idFactor)
+            activate gestorComp
+            gestorComp -> daoFact : buscarPorId(idFactor)
+            activate daoFact
+            daoFact --> gestorComp : Factor
+            deactivate daoFact
+            gestorComp --> gestor : factor
+            deactivate gestorComp
+
+            gestor -> gestor : validarFactorDeCompetencia(factor, competencia)
+
+            gestor -> gestorComp : obtenerOpcionRespuestaPorId(preguntaDTO.idOpcionRespuesta)
+            activate gestorComp
+            gestorComp -> daoOpc : buscarPorId(idOpcion)
+            activate daoOpc
+            daoOpc --> gestorComp : OpcionRespuesta (plantilla con ítems)
+            deactivate daoOpc
+            gestorComp --> gestor : plantilla
+            deactivate gestorComp
+
+            ' ---- Modelado de items ponderados ----
+            gestor -> gestor : construirYValidarItemsPonderados(plantilla, preguntaDTO.items)
+            activate gestor
+            loop Para cada ItemRespuesta de la plantilla
+                gestor -> gestor : peso = ponderacionDelItem(itemDTO.orden)
+                create "item : ItemRespuesta" as item
+                gestor -> item : <<create>> (orden, descripcion, ponderacion)
+            end
+            gestor -> gestor : validarSumaPonderaciones() == 10
+            deactivate gestor
+
+            create "opcion : OpcionRespuesta" as opcion
+            gestor -> opcion : <<create>> (idOpcion, nombre, List<ItemRespuesta>)
+            create "pregunta : Pregunta" as pregunta
+            gestor -> pregunta : <<create>> (NOMBRE, TEXTO, DESCRIPCION, factor, opcion)
+
+            ' ---- Validacion de duplicado por nombre o texto ----
+            gestor -> gestor : existePreguntaDuplicada(pregunta)
+            activate gestor
+            gestor -> dao : existeDuplicada(competencia, factor, pregunta.nombre, pregunta.textoPregunta)
+            activate dao
+            dao --> gestor : boolean
+            deactivate dao
+            deactivate gestor
+
+            alt Ya existe una pregunta con el mismo nombre o texto
+                gestor --> ui : NegocioException("Ya existe una pregunta con el mismo nombre o enunciado")
+                ui -> ui : mostrarErrores()
+                ui --> consultor : Clarifica cuál es la validación no superada
+
+            else No existe duplicado
+                gestor -> dao : guardar(pregunta)
+                activate dao
+                dao --> gestor : void
+                deactivate dao
+
+                gestor --> ui : PreguntaDTO
+                deactivate gestor
+
+                ui -> ui : actualizar()
+                ui --> consultor : Muestra mensaje de éxito "¿Desea cargar otra?"
+
+                alt El actor elige "SI"
+                    consultor -> ui : Elige "SI"
+                    ui -> ui : limpiarCampos()
+                    ui --> consultor : Pantalla limpia lista para nueva carga
+
+                else El actor elige "NO"
+                    break Finaliza el bucle
+                        consultor -> ui : Elige "NO"
+                        ui -> ui : cerrar()
+                        ui --> consultor : Finaliza CU
+                        deactivate ui
+                    end
+                end
+            end
+        end
+    end
+end
+@enduml

@@ -28,6 +28,19 @@ public class GlobalExceptionHandler {
     }
 
     /**
+     * Captura los pedidos sin autorizacion (por ejemplo, sin el token de sesion del candidato)
+     * y retorna HTTP 401 (Unauthorized).
+     *
+     * @param ex excepcion de acceso denegado
+     * @return respuesta HTTP 401 con el detalle del error en {@link MensajeDTO}
+     */
+    @ExceptionHandler(AccesoDenegadoException.class)
+    public ResponseEntity<MensajeDTO> manejarAccesoDenegado(AccesoDenegadoException ex) {
+        MensajeDTO error = new MensajeDTO(HttpStatus.UNAUTHORIZED.value(), false, ex.getMessage());
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(error);
+    }
+
+    /**
      * Captura incumplimientos de reglas de negocio y retorna HTTP 400 (Bad Request)
      * con el mensaje descriptivo para mostrar al usuario.
      *

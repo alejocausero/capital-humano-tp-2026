@@ -1,0 +1,362 @@
+@startuml GestorEvaluacion
+
+skinparam classAttributeIconSize 0
+
+'  INTERFACES
+interface Visible {
+  + mostrar() : void
+  + cerrar() : void
+  + actualizar() : void
+}
+
+interface Validable {
+  + validarCampos() : boolean
+  + mostrarErrores() : void
+}
+
+'  ENTIDADES
+class Candidato {
+  - nroCandidato : int
+  - nombre : String
+  - apellido : String
+  - tipoDocumento : String
+  - nroDocumento : String
+  - claveIngreso : String
+  + getNroCandidato() : int
+  + getNombre() : String
+  + getApellido() : String
+  + getTipoDocumento() : String
+  + getNroDocumento() : String
+  + getClaveIngreso() : String
+}
+
+class Empresa {
+  - idEmpresa : int
+  - nombre : String
+  + getIdEmpresa() : int
+  + getNombre() : String
+}
+
+class Puesto {
+  - codigo : String
+  - nombre : String
+  - descripcion : String
+  + getCodigo() : String
+  + getNombre() : String
+  + getDescripcion() : String
+}
+
+class Pregunta {
+  - idPregunta : int
+  - nombre : String
+  - textoPregunta : String
+  + getIdPregunta() : int
+  + getNombre() : String
+  + getTextoPregunta() : String
+}
+
+class ItemRespuesta {
+  - orden : int
+  - descripcion : String
+  - ponderacion : double
+  + getOrden() : int
+  + getDescripcion() : String
+  + getPonderacion() : double
+}
+
+class Cuestionario {
+  - idCuestionario : int
+  - instrucciones : String
+  - tiempoLimite : int
+  - estado : String
+  - claveIngreso : String
+  - fechaCreacion : LocalDateTime
+  - fechaInicio : LocalDateTime
+  - fechaFin : LocalDateTime
+  - ultimoIngreso : LocalDateTime
+  - cantidadAccesos : int
+  - fechaCambioEstado : LocalDateTime
+  - hashTokenSesion : String
+  - preguntas : List<Pregunta>
+  - bloquePorPregunta : Map<Integer, Integer>
+  - respuestas : List<RespuestaCompletada>
+  + getIdCuestionario() : int
+  + getInstrucciones() : String
+  + getTiempoLimite() : int
+  + getEstado() : String
+  + getUltimoIngreso() : LocalDateTime
+  + getCantidadAccesos() : int
+  + getFechaCambioEstado() : LocalDateTime
+  + getHashTokenSesion() : String
+  + getPreguntas() : List<Pregunta>
+  + getBloquePorPregunta() : Map<Integer, Integer>
+  + getRespuestas() : List<RespuestaCompletada>
+  + cambiarEstado(nuevoEstado : String, momento : LocalDateTime) : void
+  + agregarRespuesta(r : RespuestaCompletada) : void
+  + estaCompleto() : boolean
+}
+
+class RespuestaCompletada {
+  - pregunta : Pregunta
+  - itemSeleccionado : ItemRespuesta
+  + getPregunta() : Pregunta
+  + getItemSeleccionado() : ItemRespuesta
+  + setItemSeleccionado(i : ItemRespuesta) : void
+}
+
+class Evaluacion {
+  - idEvaluacion : int
+  - fechaFinalizacion : Date
+  - estado : String
+  - candidato : Candidato
+  - puesto : Puesto
+  - empresa : Empresa
+  - cuestionario : Cuestionario
+  + getIdEvaluacion() : int
+  + getFechaFinalizacion() : Date
+  + getEstado() : String
+  + getCandidato() : Candidato
+  + getPuesto() : Puesto
+  + getEmpresa() : Empresa
+  + getCuestionario() : Cuestionario
+  + setEstado(estado : String) : void
+  + setCuestionario(c : Cuestionario) : void
+}
+
+'  GESTOR (Singleton)
+class GestorEvaluacion <<Singleton>> {
+  - instancia : GestorEvaluacion
+  - GestorEvaluacion()
+  + getInstancia() : GestorEvaluacion
+  + iniciarEvaluacion(nrosCandidatos : List<Integer>, codigoPuesto : String, idEmpresa : int) : List<CandidatoGestionDTO>
+  + iniciarEvaluacion(candidatos : List<Candidato>, puesto : Puesto, empresa : Empresa) : Evaluacion
+  + obtenerEvaluacion(id : int) : Evaluacion
+  + autenticarCandidato(tipoDoc : String, nroDoc : String, clave : String) : CandidatoCuestionarioDTO
+  + validarSesionCandidato(idEvaluacion : int, token : String) : void
+  + prepararIngresoCuestionario(idEvaluacion : int) : CandidatoCuestionarioDTO
+  + armarCuestionario(idEvaluacion : int) : CandidatoCuestionarioDTO
+  + responderBloque(idEvaluacion : int, bloque : int, respuestas : List<ItemRespuestaDTO>) : CandidatoCuestionarioDTO
+  + completarCuestionario(e : Evaluacion, respuestas : List<RespuestaCompletada>) : void
+  + finalizarEvaluacion(e : Evaluacion) : void
+  + tiempoAgotado(e : Evaluacion) : void
+  + hayPreguntasSinResponder(c : Cuestionario) : List<Pregunta>
+  - calcularBloquePendiente(c : Cuestionario) : int
+  - generarClaveAleatoria() : String
+  - generarTokenSesion() : String
+  - hashToken(token : String) : String
+}
+
+'  UI
+class UI_SeleccionFuncionEmpresa {
+  - puestoSeleccionado : Puesto
+  - empresa : String
+  + mostrar() : void
+  + cerrar() : void
+  + actualizar() : void
+  + validarCampos() : boolean
+  + mostrarErrores() : void
+  + seleccionarFuncion(p : Puesto) : void
+  + cargarCompetencias() : void
+  + siguiente() : void
+  + mostrarErrorCompetenciasSinFactores() : void
+}
+
+class UI_CuestionarioInstrucciones {
+  - cuestionario : Cuestionario
+  - tiempoRestante : int
+  + mostrar() : void
+  + cerrar() : void
+  + actualizar() : void
+  + aceptarInstrucciones() : void
+  + cancelar() : void
+  + mostrarTiempoAgotado() : void
+}
+
+class UI_CuestionarioPreguntas {
+  - cuestionario : Cuestionario
+  - paginaActual : int
+  - respuestasIngresadas : List<RespuestaCompletada>
+  - tiempoRestante : int
+  + mostrar() : void
+  + cerrar() : void
+  + actualizar() : void
+  + validarCampos() : boolean
+  + mostrarErrores() : void
+  + siguiente() : void
+  + terminar() : void
+  + cancelar() : void
+  + mostrarTiempoAgotado() : void
+  + mostrarPreguntasSinResponder(pregs : List<Pregunta>) : void
+}
+
+'  IMPLEMENTACION DE INTERFACES
+UI_SeleccionFuncionEmpresa ..|> Visible
+UI_SeleccionFuncionEmpresa ..|> Validable
+UI_CuestionarioInstrucciones ..|> Visible
+UI_CuestionarioPreguntas ..|> Visible
+UI_CuestionarioPreguntas ..|> Validable
+
+
+'  ACCESO A DATOS (DAO)
+class DAOFactory {
+  + getEvaluacionDAO() : EvaluacionDAO
+  + getCuestionarioDAO() : CuestionarioDAO
+  + getCandidatoDAO() : CandidatoDAO
+  + getResultadoEvaluacionDAO() : ResultadoEvaluacionDAO
+}
+
+interface EvaluacionDAO {
+  + buscarPorId(id : int) : Evaluacion
+  + buscarPorCandidato(c : Candidato) : List<Evaluacion>
+  + buscarPorPuesto(p : Puesto) : List<Evaluacion>
+  + buscarCompletasPorPuesto(p : Puesto) : List<Evaluacion>
+  + guardar(e : Evaluacion) : void
+  + actualizar(e : Evaluacion) : void
+}
+
+class EvaluacionDAOImpl {
+  + buscarPorId(id : int) : Evaluacion
+  + buscarPorCandidato(c : Candidato) : List<Evaluacion>
+  + buscarPorPuesto(p : Puesto) : List<Evaluacion>
+  + buscarCompletasPorPuesto(p : Puesto) : List<Evaluacion>
+  + guardar(e : Evaluacion) : void
+  + actualizar(e : Evaluacion) : void
+}
+
+interface CuestionarioDAO {
+  + buscarPorId(id : int) : Cuestionario
+  + buscarPorEvaluacion(e : Evaluacion) : Cuestionario
+  + guardar(c : Cuestionario, idEvaluacion : int) : void
+  + actualizar(c : Cuestionario) : void
+  + actualizarTokenSesion(idCuestionario : int, hashTokenSesion : String) : void
+}
+
+class CuestionarioDAOImpl {
+  + buscarPorId(id : int) : Cuestionario
+  + buscarPorEvaluacion(e : Evaluacion) : Cuestionario
+  + guardar(c : Cuestionario, idEvaluacion : int) : void
+  + actualizar(c : Cuestionario) : void
+  + actualizarTokenSesion(idCuestionario : int, hashTokenSesion : String) : void
+  - cargarPreguntasYRespuestas(c : Cuestionario) : void
+  - sincronizarPreguntasYRespuestas(c : Cuestionario) : void
+}
+
+note bottom of CuestionarioDAOImpl
+  Al armar el cuestionario guarda una copia del texto,
+  las opciones y las ponderaciones de cada pregunta
+  (cuestionario_pregunta y cuestionario_pregunta_item)
+  y lo reconstruye siempre desde esa copia. Las
+  respuestas se agregan sin borrar las ya guardadas.
+end note
+
+interface CandidatoDAO {
+  + buscarPorDocumento(tipo : String, nro : String) : Candidato
+}
+
+class CandidatoDAOImpl {
+  + buscarPorDocumento(tipo : String, nro : String) : Candidato
+}
+
+interface ResultadoEvaluacionDAO {
+  + guardar(r : ResultadoEvaluacion) : void
+  + buscarPorEvaluacion(idEvaluacion : int) : ResultadoEvaluacion
+}
+
+class ResultadoEvaluacionDAOImpl {
+  + guardar(r : ResultadoEvaluacion) : void
+  + buscarPorEvaluacion(idEvaluacion : int) : ResultadoEvaluacion
+}
+
+'  EXCEPCIONES
+class NegocioException {
+  + NegocioException(mensaje : String)
+}
+
+class AccesoDenegadoException {
+  + AccesoDenegadoException(mensaje : String)
+}
+
+AccesoDenegadoException --|> NegocioException
+GestorEvaluacion ..> NegocioException : lanza
+GestorEvaluacion ..> AccesoDenegadoException : lanza
+
+'  DTO (transporte Gestor <-> UI)
+class CandidatoCuestionarioDTO {
+  - idEvaluacion : int
+  - nroCandidato : int
+  - nombre : String
+  - apellido : String
+  - instrucciones : String
+  - tiempoLimite : int
+  - tiempoRestanteSegundos : long
+  - bloqueActual : int
+  - totalBloques : int
+  - preguntas : List<PreguntaCuestionarioDTO>
+  - estadoCuestionario : String
+  - tokenSesion : String
+}
+
+class PreguntaCuestionarioDTO {
+  - idPregunta : int
+  - textoPregunta : String
+  - opciones : List<ItemRespuestaDTO>
+}
+
+class ItemRespuestaDTO {
+  - orden : int
+  - descripcion : String
+}
+
+CandidatoCuestionarioDTO "1" *-- "0..*" PreguntaCuestionarioDTO : compone
+PreguntaCuestionarioDTO "1" *-- "1..*" ItemRespuestaDTO : compone
+
+note bottom of CandidatoCuestionarioDTO
+  Importante: este DTO NO transporta la
+  entidad Pregunta completa. No expone
+  factor/competencia ni la ponderación
+  de cada opción, para no filtrarle al
+  candidato información que invalidaría el
+  cuestionario. El tokenSesion solo viaja en la
+  respuesta de la autenticación.
+end note
+
+'  RELACIONES
+Evaluacion "1" *-- "0..1" Cuestionario : contiene
+Evaluacion "0..*" --> "1" Candidato : evalua a
+Evaluacion "0..*" --> "1" Puesto : para
+Evaluacion "0..*" --> "1" Empresa : en
+Cuestionario "1" *-- "0..*" RespuestaCompletada : registra
+RespuestaCompletada "0..*" --> "1" Pregunta : corresponde a
+RespuestaCompletada "0..*" --> "1" ItemRespuesta : seleccionado
+
+EvaluacionDAO ..> Evaluacion : usa
+EvaluacionDAO ..> Candidato : usa
+EvaluacionDAO ..> Puesto : usa
+CuestionarioDAO ..> Cuestionario : usa
+CuestionarioDAO ..> Evaluacion : usa
+CandidatoDAO ..> Candidato : usa
+
+EvaluacionDAOImpl ..|> EvaluacionDAO
+CuestionarioDAOImpl ..|> CuestionarioDAO
+CandidatoDAOImpl ..|> CandidatoDAO
+ResultadoEvaluacionDAOImpl ..|> ResultadoEvaluacionDAO
+
+DAOFactory ..> EvaluacionDAO : crea
+DAOFactory ..> CuestionarioDAO : crea
+DAOFactory ..> CandidatoDAO : crea
+DAOFactory ..> ResultadoEvaluacionDAO : crea
+GestorEvaluacion ..> DAOFactory : usa
+
+GestorEvaluacion ..> Evaluacion : usa
+GestorEvaluacion ..> Cuestionario : usa
+GestorEvaluacion ..> RespuestaCompletada : usa
+GestorEvaluacion ..> CandidatoCuestionarioDTO : arma / recibe
+
+UI_SeleccionFuncionEmpresa ..> GestorEvaluacion
+UI_CuestionarioInstrucciones ..> GestorEvaluacion
+UI_CuestionarioPreguntas ..> GestorEvaluacion
+
+UI_CuestionarioInstrucciones ..> CandidatoCuestionarioDTO : muestra
+UI_CuestionarioPreguntas ..> CandidatoCuestionarioDTO : muestra
+
+@enduml

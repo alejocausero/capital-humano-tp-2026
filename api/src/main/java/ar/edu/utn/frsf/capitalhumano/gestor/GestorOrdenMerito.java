@@ -15,9 +15,9 @@ import ar.edu.utn.frsf.capitalhumano.model.Puesto;
 import ar.edu.utn.frsf.capitalhumano.model.ResultadoEvaluacion;
 import jakarta.annotation.PostConstruct;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.text.SimpleDateFormat;
-import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -45,7 +45,6 @@ import java.util.stream.Collectors;
 @Service
 public class GestorOrdenMerito {
 
-    private static final DateTimeFormatter FORMATO_FECHA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final DateTimeFormatter FORMATO_HORA = DateTimeFormatter.ofPattern("HH:mm:ss");
     private static final DateTimeFormatter FORMATO_FECHA_HORA = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
@@ -113,7 +112,13 @@ public class GestorOrdenMerito {
                 dto.setIdEmpresa(p.getEmpresa().getIdEmpresa());
                 dto.setEmpresa(p.getEmpresa().getNombre());
             }
-            dto.setCantidadCandidatos(todas.size());
+            // Un candidato evaluado mas de una vez para el mismo puesto se cuenta una sola vez.
+            dto.setCantidadCandidatos((int) todas.stream()
+                    .map(Evaluacion::getCandidato)
+                    .filter(c -> c != null)
+                    .map(Candidato::getNroCandidato)
+                    .distinct()
+                    .count());
             dto.setEvaluacionesCompletas(completas.size());
             resultado.add(dto);
         }
@@ -130,31 +135,6 @@ public class GestorOrdenMerito {
      */
     public List<Puesto> buscarPuestosConEvaluaciones(String codigo, String nombre, Empresa empresa) {
         return daoFactory.getPuestoDAO().buscar(codigo, nombre, empresa);
-    }
-
-    /**
-     * Verifica si un puesto posee al menos una evaluacion registrada en el sistema (Paso 5 / Flujo 6.A del CU028).
-     *
-     * @param codigoPuesto codigo identificador del puesto
-     * @return {@code true} si posee evaluaciones; {@code false} en caso contrario
-     * @exception NegocioException si el puesto no existe
-     */
-    public boolean puestoTieneEvaluaciones(String codigoPuesto) {
-        Puesto puesto = obtenerPuestoValido(codigoPuesto);
-        return puestoTieneEvaluaciones(puesto);
-    }
-
-    /**
-     * Verifica si una entidad {@link Puesto} posee evaluaciones registradas.
-     *
-     * @param p instancia de {@link Puesto}
-     * @return {@code true} si existen evaluaciones para el puesto
-     */
-    public boolean puestoTieneEvaluaciones(Puesto p) {
-        if (p == null) {
-            return false;
-        }
-        return !daoFactory.getEvaluacionDAO().buscarPorPuesto(p).isEmpty();
     }
 
     /**
@@ -212,6 +192,7 @@ public class GestorOrdenMerito {
      * @return {@link OrdenMeritoDTO} con aprobados ordenados por puntaje, no aprobados y resto agrupado por estado
      * @exception NegocioException si el puesto no tiene evaluaciones
      */
+    @Transactional
     public OrdenMeritoDTO emitirOrdenMerito(String codigoPuesto, List<Integer> idsEvaluaciones, String emisor) {
         Puesto puesto = obtenerPuestoValido(codigoPuesto);
         List<Evaluacion> todas = daoFactory.getEvaluacionDAO().buscarPorPuesto(puesto);
@@ -247,6 +228,7 @@ public class GestorOrdenMerito {
      * @param evaluaciones evaluaciones a incluir en el orden de merito
      * @return entidad {@link OrdenMerito} persistida
      */
+    @Transactional
     public OrdenMerito generarOrdenMerito(Puesto puesto, List<Evaluacion> evaluaciones) {
         return generarOrdenMerito(puesto, evaluaciones, "CONSULTOR");
     }
@@ -304,10 +286,15 @@ public class GestorOrdenMerito {
     }
 
     private void agruparRestoPorEstado(List<Evaluacion> resto) {
-        resto.sort(Comparator.comparing((Evaluacion ev) -> {
+        resto.sort(ordenDelResto());
+    }
+
+    /** Criterio del resto de los candidatos: agrupados por estado y, dentro de cada estado, por apellido. */
+    private static Comparator<Evaluacion> ordenDelResto() {
+        return Comparator.comparing((Evaluacion ev) -> {
             String estado = ev.getCuestionario() != null ? ev.getCuestionario().getEstado() : ev.getEstado();
             return estado != null ? estado : "";
-        }).thenComparing(ev -> ev.getCandidato() != null ? ev.getCandidato().getApellido() : ""));
+        }).thenComparing(ev -> ev.getCandidato() != null ? ev.getCandidato().getApellido() : "");
     }
 
     private OrdenMerito crearOrdenMerito(Puesto puesto,
@@ -336,7 +323,7 @@ public class GestorOrdenMerito {
     private OrdenMeritoDTO convertirAOrdenMeritoDTO(OrdenMerito orden) {
         OrdenMeritoDTO dto = new OrdenMeritoDTO();
         dto.setIdOrden(orden.getIdOrden());
-        dto.setFechaEmision(LocalDate.now().format(FORMATO_FECHA));
+        dto.setFechaEmision(new SimpleDateFormat("dd/MM/yyyy").format(orden.getFechaEmision()));
         dto.setHoraEmision(orden.getHoraEmision().format(FORMATO_HORA));
         dto.setEmisor(orden.getEmisor());
         if (orden.getPuesto() != null) {
@@ -362,11 +349,15 @@ public class GestorOrdenMerito {
         orden.getCandidatosAprobados().forEach(r -> idsYaListados.add(r.getEvaluacion().getIdEvaluacion()));
         orden.getCandidatosNoAlcanzaron().forEach(r -> idsYaListados.add(r.getEvaluacion().getIdEvaluacion()));
 
+        List<Evaluacion> resto = new ArrayList<>();
         for (Evaluacion ev : orden.getEvaluacionesIncluidas()) {
             if (!idsYaListados.contains(ev.getIdEvaluacion())) {
-                OrdenMeritoItemDTO item = construirItemDTO(ev, null, null);
-                dto.getRestoPorEstado().add(item);
+                resto.add(ev);
             }
+        }
+        resto.sort(ordenDelResto());
+        for (Evaluacion ev : resto) {
+            dto.getRestoPorEstado().add(construirItemDTO(ev, null, null));
         }
         return dto;
     }

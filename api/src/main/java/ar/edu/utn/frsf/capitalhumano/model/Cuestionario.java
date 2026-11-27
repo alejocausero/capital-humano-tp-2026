@@ -32,6 +32,8 @@ public class Cuestionario {
     private LocalDateTime fechaFin;
     private LocalDateTime ultimoIngreso;
     private int cantidadAccesos;
+    private LocalDateTime fechaCambioEstado;
+    private String hashTokenSesion;
     private List<Pregunta> preguntas;
     private Map<Integer, Integer> bloquePorPregunta;
     private List<RespuestaCompletada> respuestas;
@@ -205,6 +207,55 @@ public class Cuestionario {
      */
     public void setUltimoIngreso(LocalDateTime ultimoIngreso) {
         this.ultimoIngreso = ultimoIngreso;
+    }
+
+    /**
+     * Obtiene la fecha y hora del ultimo cambio de estado del cuestionario
+     * (por ejemplo, el paso a "Incompleto" o "Sin Contestar" de los CU026 y CU032).
+     *
+     * @return marca temporal del ultimo cambio de estado
+     */
+    public LocalDateTime getFechaCambioEstado() {
+        return fechaCambioEstado;
+    }
+
+    /**
+     * Establece la fecha y hora del ultimo cambio de estado del cuestionario.
+     *
+     * @param fechaCambioEstado marca temporal del cambio de estado
+     */
+    public void setFechaCambioEstado(LocalDateTime fechaCambioEstado) {
+        this.fechaCambioEstado = fechaCambioEstado;
+    }
+
+    /**
+     * Obtiene el hash SHA-256 del token de sesion vigente del candidato (CU026).
+     * Solo se guarda el hash: el token en claro lo conoce unicamente el navegador del candidato.
+     *
+     * @return hash hexadecimal del token de sesion, o {@code null} si nadie se autentico
+     */
+    public String getHashTokenSesion() {
+        return hashTokenSesion;
+    }
+
+    /**
+     * Establece el hash SHA-256 del token de sesion vigente del candidato.
+     *
+     * @param hashTokenSesion hash hexadecimal del token de sesion
+     */
+    public void setHashTokenSesion(String hashTokenSesion) {
+        this.hashTokenSesion = hashTokenSesion;
+    }
+
+    /**
+     * Cambia el estado del cuestionario y registra la fecha y hora en que se produjo el cambio.
+     *
+     * @param nuevoEstado estado al que pasa el cuestionario
+     * @param momento fecha y hora del cambio
+     */
+    public void cambiarEstado(String nuevoEstado, LocalDateTime momento) {
+        this.estado = nuevoEstado;
+        this.fechaCambioEstado = momento;
     }
 
     /**

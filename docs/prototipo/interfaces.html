@@ -1,0 +1,721 @@
+<title>Capit@l Humano</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<style>
+/* Prototipo offline con el mismo sistema visual que el frontend (frontend/src/app/globals.css):
+   barra de titulo oscura, menu lateral y la pantalla activa como una ventana.
+   Paleta propia: indigo "criterio" (primario: rigor de la evaluacion), terracota "humana" (acento: trabajar con personas)
+   y neutros calidos tipo papel. Tipografia: Plus Jakarta Sans y JetBrains Mono. */
+:root {
+  --bg: #f4f2ee; --surface: #ffffff; --surface-2: #faf8f5; --surface-3: #efebe5;
+  --ink: #1d1b2c; --ink-2: #454058; --muted: #6a6478;
+  --line: #e6e1da; --line-strong: #d2cbc1;
+  --chrome: #1e1c3a; --chrome-ink: #d2d0e8; --side: #ffffff; --side-ink: #454058; --side-hover: #f4f2fb;
+  --accent: #3b3a8c; --accent-2: #2d2c70; --accent-soft: #ecebf8; --accent-ink: #ffffff; --ring: #6461d6;
+  --cta: #b4471f; --cta-soft: #fcefe8; --brand-mark: #b84d2a;
+  --ok: #2c7a4b; --ok-soft: #e7f4ec; --warn: #9a5800; --warn-soft: #fbf0dc; --err: #b42318; --err-soft: #fdecea;
+  --shadow-sm: 0 1px 2px rgba(29, 27, 44, .06);
+  --shadow: 0 1px 2px rgba(29, 27, 44, .05), 0 8px 24px -12px rgba(29, 27, 44, .2);
+  --font-ui: "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
+  --font-head: var(--font-ui);
+  --font-mono: "JetBrains Mono", Consolas, "Courier New", monospace;
+  --radius: 12px; --r: 8px;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #121120; --surface: #1a1930; --surface-2: #201f38; --surface-3: #282746;
+    --ink: #ecebf6; --ink-2: #c9c6dd; --muted: #9e9ab6; --line: #2e2c4a; --line-strong: #3e3b60;
+    --chrome: #0c0b17; --chrome-ink: #b9b6d4; --side: #16152a; --side-ink: #c9c6dd; --side-hover: #23223e;
+    --accent: #a9a7f7; --accent-2: #c2c0fa; --accent-soft: #2b2954; --accent-ink: #15142c; --ring: #a9a7f7;
+    --cta: #f39572; --cta-soft: #3a2119; --brand-mark: #e27a52;
+    --ok: #4ade80; --ok-soft: #0f2e1b; --warn: #fbbf24; --warn-soft: #352710; --err: #f87171; --err-soft: #3a1515;
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, .35); --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 10px 28px -12px rgba(0, 0, 0, .6);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #121120; --surface: #1a1930; --surface-2: #201f38; --surface-3: #282746;
+  --ink: #ecebf6; --ink-2: #c9c6dd; --muted: #9e9ab6; --line: #2e2c4a; --line-strong: #3e3b60;
+  --chrome: #0c0b17; --chrome-ink: #b9b6d4; --side: #16152a; --side-ink: #c9c6dd; --side-hover: #23223e;
+  --accent: #a9a7f7; --accent-2: #c2c0fa; --accent-soft: #2b2954; --accent-ink: #15142c; --ring: #a9a7f7;
+  --cta: #f39572; --cta-soft: #3a2119; --brand-mark: #e27a52;
+  --ok: #4ade80; --ok-soft: #0f2e1b; --warn: #fbbf24; --warn-soft: #352710; --err: #f87171; --err-soft: #3a1515;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, .35); --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 10px 28px -12px rgba(0, 0, 0, .6);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-ui); font-size: 14.5px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+
+/* ---------- Marco de la aplicacion (igual al frontend) ---------- */
+.app { min-height: 100%; display: grid; grid-template-columns: 232px minmax(0, 1fr); grid-template-rows: auto 1fr; }
+.titlebar { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 16px; background: var(--chrome); color: #fff; min-height: 48px; padding-block: 6px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.logo { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 16px; letter-spacing: -.01em; white-space: nowrap; margin: 0; }
+.logo .mark { width: 28px; height: 28px; border-radius: 7px; display: grid; place-items: center; background: var(--brand-mark); color: #fff; font-size: 15px; font-weight: 800; }
+.logo b { color: #f4a383; font-weight: 800; }
+.wintitle { flex: 1; text-align: center; font-size: 12.5px; color: var(--chrome-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.user { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--chrome-ink); white-space: nowrap; }
+.avatar { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: #33306a; color: #e4e3fb; font-weight: 700; font-size: 11.5px; }
+.winctl { display: flex; gap: 6px; margin-left: 6px; }
+.winctl i { width: 11px; height: 11px; border-radius: 50%; background: #35325c; display: block; }
+aside.side { background: var(--side); color: var(--side-ink); padding: 12px 12px 20px; display: flex; flex-direction: column; gap: 2px; border-right: 1px solid var(--line); }
+.side .group { font-size: 11.5px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); padding: 16px 10px 6px; }
+.side .group:first-child { padding-top: 8px; }
+.side a { position: relative; display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 10px; border-radius: var(--r); color: var(--side-ink); text-decoration: none; font-weight: 500; cursor: pointer; transition: background .18s, color .18s; }
+.side a b { font-family: var(--font-mono); font-size: 10.5px; font-weight: 600; color: var(--muted); min-width: 44px; }
+.side a:hover { background: var(--side-hover); color: var(--ink); }
+.side a[aria-current="page"] { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+.side a[aria-current="page"] b { color: var(--accent); }
+.side a[aria-current="page"]::before { content: ""; position: absolute; left: -12px; top: 8px; bottom: 8px; width: 3px; border-radius: 0 3px 3px 0; background: var(--accent); }
+.side .foot { margin-top: auto; font-size: 12px; color: var(--muted); padding: 10px; border-top: 1px solid var(--line); }
+main.content { min-width: 0; padding-block: 24px 40px; padding-left: max(24px, env(safe-area-inset-left, 0px)); padding-right: max(24px, env(safe-area-inset-right, 0px)); }
+main.content > * { max-width: 1240px; margin-inline: auto; }
+@media (max-width: 860px) {
+  .app { grid-template-columns: minmax(0, 1fr); }
+  .wintitle, .user span:first-child { display: none; }
+  aside.side { flex-direction: row; overflow-x: auto; padding: 8px 12px; gap: 6px; border-right: 0; border-bottom: 1px solid var(--line); }
+  .side .group, .side .foot { display: none; }
+  .side a { flex: 0 0 auto; }
+  .side a[aria-current="page"]::before { display: none; }
+  main.content { padding-block: 16px 32px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+}
+.win { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); min-width: 0; overflow: hidden; }
+.win-bar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 12px; align-items: center; padding: 16px 24px; border-bottom: 1px solid var(--line); }
+.cls { font-size: 19px; font-weight: 700; letter-spacing: -.015em; color: var(--ink); text-wrap: balance; }
+.cu { font-size: 12.5px; color: var(--muted); }
+.win-body { padding: 20px 24px 24px; display: grid; gap: 18px; min-width: 0; }
+@media (max-width: 600px) { .win-bar, .win-body { padding-inline: 16px; } }
+h2.title { font-family: var(--font-head); font-size: 20px; font-weight: 600; margin: 0; text-wrap: balance; }
+h3.sec { font-family: var(--font-head); font-size: 15px; font-weight: 600; margin: 0; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+fieldset { border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px 14px; margin: 0; min-width: 0; }
+legend { padding: 0 6px; font-size: 12px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+.field { display: grid; gap: 4px; min-width: 0; }
+.field.wide { grid-column: 1 / -1; }
+.field label { font-size: 12px; font-weight: 600; color: var(--muted); }
+.field label i { color: var(--err); font-style: normal; }
+input[type="text"], input[type="number"], select, textarea { width: 100%; font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 4px; padding: 7px 9px; }
+textarea { resize: vertical; min-height: 60px; }
+input.up, textarea.up { text-transform: uppercase; }
+input:disabled, select:disabled { background: var(--surface-2); color: var(--muted); }
+.bad { border-color: var(--err) !important; background: var(--err-soft) !important; }
+.mono { font-family: var(--font-mono); }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.row.end { justify-content: flex-end; }
+.row.between { justify-content: space-between; }
+.btn { font: inherit; font-weight: 500; font-size: 13px; padding: 7px 14px; border-radius: 4px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; }
+.btn:hover { border-color: var(--accent); }
+.btn.pri { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn.danger { color: var(--err); border-color: var(--err); }
+.btn.ghost { border-color: transparent; background: transparent; color: var(--accent); padding-inline: 6px; }
+.msg { border-radius: 4px; padding: 9px 12px; border: 1px solid; font-size: 13.5px; }
+.msg.err { color: var(--err); background: var(--err-soft); border-color: var(--err); }
+.msg.ok { color: var(--ok); background: var(--ok-soft); border-color: var(--ok); }
+.msg.info { color: var(--accent); background: var(--accent-soft); border-color: var(--accent); }
+.msg.warn { color: var(--warn); background: var(--warn-soft); border-color: var(--warn); }
+.grid-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 4px; }
+table.grid { border-collapse: collapse; width: 100%; font-size: 13px; }
+table.grid th { text-align: left; font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); background: var(--surface-2); padding: 7px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+table.grid td { padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.grid tr:last-child td { border-bottom: 0; }
+table.grid tr.sel td { background: var(--accent-soft); }
+table.grid td.num, table.grid th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.clamp { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-width: 220px; }
+.empty { padding: 18px; color: var(--muted); text-align: center; }
+.pill { display: inline-block; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; white-space: nowrap; border: 1px solid; }
+.pill.Activo { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
+.pill.EnProceso { color: var(--warn); border-color: var(--warn); background: var(--warn-soft); }
+.pill.Completo { color: var(--ok); border-color: var(--ok); background: var(--ok-soft); }
+.pill.Incompleto, .pill.SinContestar { color: var(--err); border-color: var(--err); background: var(--err-soft); }
+.pill.none { color: var(--muted); border-color: var(--line); }
+.dialog { border: 1px solid var(--accent); background: var(--accent-soft); border-radius: var(--radius); padding: 14px; display: grid; gap: 10px; }
+.dialog.danger { border-color: var(--err); background: var(--err-soft); }
+.sum { font-family: var(--font-mono); font-weight: 600; font-variant-numeric: tabular-nums; }
+.sum.okv { color: var(--ok); }
+.sum.badv { color: var(--err); }
+.steps { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; padding: 0; margin: 0; }
+.steps li { font-size: 12px; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+.steps li b { font-family: var(--font-mono); font-weight: 600; margin-right: 4px; }
+.steps li.on { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+.steps li.done { color: var(--ok); border-color: var(--ok); }
+.kv { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; font-size: 13px; }
+.kv dt { color: var(--muted); }
+.kv dd { margin: 0; font-weight: 500; }
+.timer { font-family: var(--font-mono); font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.timer.low { color: var(--err); }
+.bar { height: 6px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--accent); }
+.q { border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; display: grid; gap: 10px; }
+.q.bad { border-color: var(--err); }
+.q p { margin: 0; font-weight: 500; }
+.opts { display: flex; flex-wrap: wrap; gap: 6px; }
+.opts label { display: flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 4px; padding: 5px 10px; cursor: pointer; font-size: 13px; }
+.opts label:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.report { border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; display: grid; gap: 14px; background: var(--surface); }
+.report header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 20px; border-bottom: 2px solid var(--ink); padding-bottom: 10px; }
+.report h4 { font-family: var(--font-head); font-size: 18px; margin: 0; letter-spacing: .04em; }
+.xls { font-family: var(--font-mono); font-size: 12px; }
+.xls th { background: var(--ok-soft) !important; color: var(--ok) !important; }
+.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(18px + env(safe-area-inset-bottom, 0px)); background: var(--ink); color: var(--bg); padding: 9px 16px; border-radius: 4px; font-size: 13px; max-width: calc(100% - 32px); z-index: 20; }
+@media (prefers-reduced-motion: no-preference) { .msg, .dialog { animation: pop .18s ease-out; } @keyframes pop { from { transform: translateY(-3px); opacity: .6; } to { transform: none; opacity: 1; } } }
+/* ---------- Ajustes de componentes al sistema visual del frontend ---------- */
+h2.title { font-size: 17px; font-weight: 700; letter-spacing: -.01em; }
+h3.sec { font-size: 12px; font-weight: 700; letter-spacing: .07em; }
+fieldset { border-radius: var(--radius); padding: 14px 16px 16px; }
+legend { font-size: 11.5px; font-weight: 700; letter-spacing: .07em; }
+.field label { font-size: 12.5px; color: var(--ink-2); }
+input[type="text"], input[type="number"], select, textarea { min-height: 40px; border-color: var(--line-strong); border-radius: var(--r); padding: 8px 11px; }
+input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 22%, transparent); }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 40px; font-weight: 600; font-size: 13.5px; padding: 0 16px; border-radius: var(--r); border-color: var(--line-strong); color: var(--ink-2); box-shadow: var(--shadow-sm); transition: background .18s, border-color .18s, color .18s; }
+.btn:hover { background: var(--surface-2); border-color: color-mix(in srgb, var(--accent) 50%, var(--line-strong)); color: var(--ink); }
+.btn.pri { color: var(--accent-ink); }
+.btn.pri:hover { background: var(--accent-2); border-color: var(--accent-2); color: var(--accent-ink); }
+.btn.danger { border-color: color-mix(in srgb, var(--err) 40%, var(--line-strong)); }
+.btn.danger:hover { background: var(--err-soft); color: var(--err); }
+.btn.ghost { box-shadow: none; }
+.btn[data-a="c21ia"] { background: var(--cta-soft); border: 1px dashed color-mix(in srgb, var(--cta) 55%, transparent); color: var(--cta); box-shadow: none; }
+.btn[data-a="c21ia"]:hover { background: color-mix(in srgb, var(--cta) 14%, var(--surface)); border-color: var(--cta); color: var(--cta); }
+.msg { border-radius: var(--r); padding: 10px 14px; border-color: color-mix(in srgb, currentColor 35%, transparent); }
+.grid-wrap { border-radius: var(--radius); }
+table.grid th { font-size: 11.5px; font-weight: 700; letter-spacing: .06em; position: sticky; top: 0; }
+table.grid td { padding: 9px 12px; }
+table.grid th { padding: 9px 12px; }
+table.grid tbody tr:hover td { background: var(--surface-2); }
+table.grid tr.sel td, table.grid tbody tr.sel:hover td { background: var(--accent-soft); }
+.pill { padding: 2px 9px; border-color: color-mix(in srgb, currentColor 35%, transparent) !important; }
+.dialog { border-radius: var(--radius); border-color: color-mix(in srgb, var(--accent) 40%, transparent); }
+.q { border-radius: var(--radius); }
+.opts label { border-radius: var(--r); min-height: 36px; border-color: var(--line-strong); }
+.timer.low { color: var(--cta); }
+.bar i { background: var(--accent); }
+.report { border-radius: var(--radius); }
+.toast { border-radius: var(--r); background: var(--chrome); color: #fff; box-shadow: var(--shadow); }
+@media print { .titlebar, aside.side, .btn, .toast { display: none !important; } .app { display: block; } .win { box-shadow: none; border: 0; } }
+</style>
+
+<div class="app">
+  <header class="titlebar">
+    <h1 class="logo"><span class="mark" aria-hidden="true">C</span><span>Capit<b>@</b>l Humano</span></h1>
+    <div class="wintitle" id="wtitle" aria-hidden="true"></div>
+    <div class="user"><span id="usr">Usuario: CONSULTOR</span><span class="avatar" id="avatar" aria-hidden="true">CO</span><span class="winctl" aria-hidden="true"><i></i><i></i><i></i></span></div>
+  </header>
+  <aside class="side" id="tabs" aria-label="Menú principal"></aside>
+  <main class="content">
+    <section class="win" aria-live="polite">
+      <div class="win-bar"><span class="cls" id="cls"></span><span class="cu" id="cuid"></span></div>
+      <div class="win-body" id="screen"></div>
+    </section>
+  </main>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+/* ===================== Datos (seed_datos.sql) ===================== */
+const EMPRESAS = [{ id: 1, n: 'TECHSOLUTIONS S.A.' }, { id: 2, n: 'BANCO REGIONAL DEL LITORAL' }];
+const COMP = [{ id: 1, n: 'GESTION DE PROYECTOS' }, { id: 2, n: 'ARQUITECTURA DE SOFTWARE' }, { id: 3, n: 'LEALTAD' }, { id: 4, n: 'LIDERAZGO AGIL' }];
+const FACT = [
+  { id: 1, n: 'GESTION DEL ALCANCE', c: 1 }, { id: 2, n: 'GESTION DEL TIEMPO', c: 1 },
+  { id: 3, n: 'PATRONES DE DISENO', c: 2 }, { id: 4, n: 'BASES DE DATOS', c: 2 },
+  { id: 5, n: 'CREDIBILIDAD', c: 3 }, { id: 6, n: 'COMPROMISO', c: 3 },
+  { id: 7, n: 'FACILITACION DE EQUIPO', c: 4 }
+];
+const OPC = [
+  { id: 1, n: 'VERDADERO / FALSO', items: ['VERDADERO', 'FALSO'], def: [10, 0] },
+  { id: 2, n: 'ESCALA LIKERT 5 NIVELES', items: ['MALO', 'REGULAR', 'BUENO', 'MUY BUENO', 'EXCELENTE'], def: [0, 1, 2, 3, 4] },
+  { id: 3, n: 'MULTIPLE CHOICE 4 OPCIONES', items: ['OPCION A', 'OPCION B', 'OPCION C', 'OPCION D'], def: [10, 0, 0, 0] }
+];
+let PREG = [
+  [1, 'WBS DEFINICION ALCANCE', 'LA DESCOMPOSICION DE ESTRUCTURA DE TRABAJO (WBS) FORMA PARTE DE LA DEFINICION DEL ALCANCE?', 'PREGUNTA DE GESTION DE ALCANCE PMI', 1, 1],
+  [2, 'LINEA BASE REQUERIMIENTOS', 'CUANDO SE DEFINE UN ALCANCE DEBE DEFINIRSE UNA LINEA BASE DE LOS REQUERIMIENTOS?', 'CONTROL DE CAMBIOS DE ALCANCE', 1, 1],
+  [3, 'VALIDACION DE ENTREGABLES', 'LA VALIDACION DEL ALCANCE CONSISTE EN FORMALIZAR LA ACEPTACION DE LOS ENTREGABLES COMPLETADOS?', 'CIERRE DE ENTREGABLES', 1, 1],
+  [4, 'DEPENDENCIA FIN A COMIENZO', 'EN UN CRONOGRAMA, UNA ACTIVIDAD FIN A COMIENZO IMPLICA QUE LA SUCESORA INICIA AL FINALIZAR LA PREDECESORA?', 'DIAGRAMA DE RED', 2, 1],
+  [5, 'METODOLOGIA VALOR GANADO', 'LA METODOLOGIA DE VALOR GANADO PERMITE PREDECIR EL COSTO FINAL SEGUN LOS AVANCES A LA FECHA?', 'EVM BASICO', 2, 1],
+  [6, 'PATRON SINGLETON', 'EL PATRON SINGLETON GARANTIZA QUE UNA CLASE TENGA UNA UNICA INSTANCIA Y PROVEE UN PUNTO DE ACCESO GLOBAL?', 'PATRONES CREACIONALES GOF', 3, 1],
+  [7, 'PATRON FACTORY', 'EL PATRON FACTORY DESACOPLA LA INSTANCIACION DE OBJETOS CONCRETOS DE LA LOGICA DE NEGOCIO?', 'PATRONES CREACIONALES GOF', 3, 1],
+  [8, 'TERCERA FORMA NORMAL', 'UNA TABLA ESTA EN 3FN SI ESTA EN 2FN Y NO TIENE DEPENDENCIAS TRANSITIVAS ENTRE ATRIBUTOS NO CLAVE?', 'NORMALIZACION RELACIONAL', 4, 1],
+  [9, 'INTEGRIDAD REFERENCIAL', 'UNA CLAVE FORANEA GARANTIZA LA INTEGRIDAD REFERENCIAL ENTRE DOS TABLAS RELACIONADAS?', 'RESTRICCIONES SQL', 4, 1],
+  [10, 'NIVEL DE CONFIANZA PROFESIONAL', 'EVALUE SU GRADO DE IDENTIFICACION CON EL CUMPLIMIENTO INTEGRO DE COMPROMISOS LABORALES', 'ESCALA ACTITUDINAL', 5, 2],
+  [11, 'RESGUARDO DE INFORMACION', 'RESGUARDO SIEMPRE LA INFORMACION CONFIDENCIAL DE LA ORGANIZACION ANTE TERCEROS?', 'ETICA PROFESIONAL', 5, 1],
+  [12, 'LOGRO DE OBJETIVOS COLECTIVOS', 'EVALUE SU COMPROMISO CON EL LOGRO DE OBJETIVOS COLECTIVOS DEL EQUIPO DE TRABAJO', 'ESCALA ACTITUDINAL', 6, 2],
+  [13, 'PROYECTOS ESTRATEGICOS', 'ASUMO RESPONSABILIDAD TOTAL CUANDO SE ME ASIGNAN PROYECTOS ESTRATEGICOS?', 'COMPROMISO ORGANIZACIONAL', 6, 1],
+  [14, 'RETROSPECTIVA SCRUM', 'LA RETROSPECTIVA DEL SPRINT TIENE COMO OBJETIVO INSPECCIONAR Y ADAPTAR EL PROCESO DEL EQUIPO?', 'SCRUM GUIDE', 7, 1]
+].map(([id, nombre, texto, desc, f, o]) => ({ id, nombre, texto, desc, f, o, pond: OPC.find(x => x.id === o).def.slice() }));
+let nextPreg = 15;
+const PUESTOS = [
+  { cod: 'DEV-SR', n: 'DESARROLLADOR FULLSTACK SENIOR', emp: 1, car: [[1, 7], [2, 8], [3, 6.5]] },
+  { cod: 'PM-IT', n: 'LIDER DE PROYECTO TIC', emp: 2, car: [[1, 8], [3, 7.5]] },
+  { cod: 'SM-AGIL', n: 'SCRUM MASTER', emp: 1, car: [[3, 7], [4, 7.5]] }
+];
+const CAND = [
+  [1001, 'JUAN', 'PEREZ', '35123456', 'juan.perez@mail.com'], [1002, 'MARIA LAURA', 'GOMEZ', '36789012', 'maria.gomez@mail.com'],
+  [1003, 'CARLOS', 'RODRIGUEZ', '34555666', 'carlos.rodriguez@mail.com'], [1004, 'SOFIA', 'FERNANDEZ', '38999000', 'sofia.fernandez@mail.com'],
+  [1005, 'LUCAS', 'MARTINEZ', '33111222', 'lucas.martinez@mail.com'], [1006, 'VALENTINA', 'LOPEZ', '37444555', 'valentina.lopez@mail.com'],
+  [1007, 'DIEGO', 'SOSA', '39222333', 'diego.sosa@mail.com'], [1008, 'CAMILA', 'RUIZ', '40111999', 'camila.ruiz@mail.com']
+].map(([nro, nom, ape, doc, mail]) => ({ nro, nom, ape, td: 'DNI', doc, mail }));
+const NOW = Date.now();
+const D = s => new Date(s).getTime();
+const EVALS = [
+  { id: 1, cand: 1003, puesto: 'DEV-SR', emp: 1, estado: 'Activo', clave: 'ABCD1234', inicio: null, fin: null, ultimo: null, accesos: 0 },
+  { id: 2, cand: 1004, puesto: 'DEV-SR', emp: 1, estado: 'En Proceso', clave: 'EFGH5678', inicio: NOW - 10 * 60000, fin: null, ultimo: NOW - 5 * 60000, accesos: 1,
+    preg: [[1, 1], [4, 1], [6, 1], [8, 2], [11, 2], [13, 2]], resp: { 1: 1, 4: 1, 6: 1 } },
+  { id: 3, cand: 1005, puesto: 'DEV-SR', emp: 1, estado: 'Completo', clave: 'IJKL9012', inicio: D('2026-11-10T10:55'), fin: D('2026-11-10T11:30'), ultimo: D('2026-11-10T11:30'), accesos: 1, puntaje: 8.83, aprobado: true },
+  { id: 4, cand: 1006, puesto: 'DEV-SR', emp: 1, estado: 'Completo', clave: 'MNOP3456', inicio: D('2026-11-11T14:45'), fin: D('2026-11-11T15:20'), ultimo: D('2026-11-11T15:20'), accesos: 1, puntaje: 8.17, aprobado: true },
+  { id: 5, cand: 1007, puesto: 'DEV-SR', emp: 1, estado: 'Completo', clave: 'QRST7890', inicio: D('2026-11-12T09:35'), fin: D('2026-11-12T10:15'), ultimo: D('2026-11-12T10:15'), accesos: 1, puntaje: 6.83, aprobado: false },
+  { id: 6, cand: 1008, puesto: 'DEV-SR', emp: 1, estado: 'Incompleto', clave: 'UVWX1122', inicio: D('2026-11-13T09:05'), fin: null, ultimo: D('2026-11-13T09:51'), accesos: 2 }
+];
+let nextEval = 7;
+const CONF = { tiempo: 45, porBloque: 3, maxAccesos: 3,
+  instrucciones: 'Lea atentamente cada pregunta antes de responder. Las preguntas se presentan en bloques y una vez confirmado un bloque no podra regresar al anterior. Dispone de un tiempo limite total para completar la evaluacion.' };
+
+/* ===================== Utilidades ===================== */
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const comp = id => COMP.find(c => c.id == id);
+const fact = id => FACT.find(f => f.id == id);
+const opc = id => OPC.find(o => o.id == id);
+const cand = nro => CAND.find(c => c.nro == nro);
+const puesto = cod => PUESTOS.find(p => p.cod === cod);
+const emp = id => EMPRESAS.find(e => e.id == id);
+const pad = n => String(n).padStart(2, '0');
+const fmt = t => { if (!t) return '—'; const d = new Date(t); return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+const pillCls = e => e ? e.replace(/\s/g, '') : 'none';
+const pill = e => `<span class="pill ${pillCls(e)}">${esc(e || 'Sin evaluaciones')}</span>`;
+const msgHTML = m => m ? `<div class="msg ${m.t}" role="alert">${esc(m.m)}</div>` : '';
+const opts = (list, val, ph, label = o => o.n, key = o => o.id) =>
+  `<option value="">${esc(ph)}</option>` + list.map(o => `<option value="${esc(key(o))}"${String(key(o)) === String(val) ? ' selected' : ''}>${esc(label(o))}</option>`).join('');
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const ultimaEval = nro => EVALS.filter(e => e.cand === nro).sort((a, b) => b.id - a.id)[0];
+function toast(t) { const el = document.getElementById('toast'); el.textContent = t; el.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => { el.hidden = true; }, 3200); }
+function genClave() { const c = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = ''; const r = new Uint32Array(8); crypto.getRandomValues(r); for (const x of r) s += c[x % c.length]; return s; }
+
+/* validarCompetenciasEvaluables(puesto): factores de cada competencia y al menos un factor con 2 preguntas */
+function competenciasInvalidas(p) {
+  const inval = [];
+  for (const [idc] of p.car) {
+    const facs = FACT.filter(f => f.c === idc);
+    if (!facs.length) { inval.push(comp(idc).n + ' (sin factores asociados)'); continue; }
+    if (!facs.some(f => PREG.filter(q => q.f === f.id).length >= 2)) inval.push(comp(idc).n + ' (ningun factor alcanza el minimo de 2 preguntas)');
+  }
+  return inval;
+}
+
+/* ===================== Estado de pantallas ===================== */
+const st = {
+  c20: { comp: '', fact: '', nom: '', res: null, sel: null, msg: null, confirm: false },
+  c21: { comp: '', fact: '', nom: '', txt: '', desc: '', opc: '', pond: [], msg: null, errs: [], done: null },
+  c25: { step: 1, ape: '', nom: '', nro: '', res: null, chk: [], lista: [], chkLista: [], msg: null, puesto: '', emp: '', inval: null, generados: null, export: 'ask', carpeta: 'C:\\EVALUACIONES', archivo: null },
+  c26: { fase: 'login', td: 'DNI', doc: '', clave: '', msg: null, ev: null, bloque: 1, tmp: {}, faltan: [], fin: null },
+  c28: { fase: 'buscar', cod: '', nom: '', emp: '', res: null, sel: null, msg: null, todas: true, evSel: [], rep: null }
+};
+const reset = k => { const fresh = JSON.parse(JSON.stringify(INIT[k])); Object.keys(st[k]).forEach(x => delete st[k][x]); Object.assign(st[k], fresh); };
+const INIT = JSON.parse(JSON.stringify(st));
+
+/* ===================== Gestión de preguntas ===================== */
+function v20() {
+  const s = st.c20;
+  const facs = s.comp ? FACT.filter(f => f.c == s.comp) : FACT;
+  let grid = '';
+  if (s.res) {
+    grid = s.res.length ? `<div class="grid-wrap"><table class="grid"><thead><tr><th></th><th>Nombre</th><th>Texto de la pregunta</th><th>Competencia</th><th>Factor</th><th>Opción de respuesta</th></tr></thead><tbody>` +
+      s.res.map(p => `<tr class="${s.sel === p.id ? 'sel' : ''}"><td><input type="radio" name="p20" aria-label="Seleccionar ${esc(p.nombre)}" value="${p.id}" data-on="c20sel"${s.sel === p.id ? ' checked' : ''}></td>
+        <td><b>${esc(p.nombre)}</b></td><td><span class="clamp">${esc(p.texto)}</span></td><td>${esc(comp(fact(p.f).c).n)}</td><td>${esc(fact(p.f).n)}</td><td>${esc(opc(p.o).n)}</td></tr>`).join('') +
+      `</tbody></table></div>` : '';
+  }
+  const conf = s.confirm ? (() => { const p = PREG.find(x => x.id === s.sel); return `<div class="dialog danger" role="alertdialog"><b>Los datos de la pregunta ${esc(p.nombre)} serán eliminados del sistema.</b><div class="row end"><button class="btn" data-a="c20elimNo">CANCELAR</button><button class="btn pri" data-a="c20elimOk">ELIMINAR</button></div></div>`; })() : '';
+  return `<h2 class="title">Gestionar preguntas</h2>
+  <form data-submit="c20buscar"><fieldset><legend>Criterios de búsqueda</legend><div class="fields">
+    <div class="field"><label for="c20comp">Competencia</label><select id="c20comp" data-bind="c20.comp" data-on="c20comp">${opts(COMP, s.comp, 'Todas')}</select></div>
+    <div class="field"><label for="c20fact">Factor</label><select id="c20fact" data-bind="c20.fact">${opts(facs, s.fact, 'Todos')}</select></div>
+    <div class="field"><label for="c20nom">Nombre de la pregunta</label><input id="c20nom" type="text" class="up" data-bind="c20.nom" value="${esc(s.nom)}" placeholder="PARTE DEL NOMBRE"></div>
+  </div><div class="row end" style="margin-top:12px"><button class="btn pri" type="submit">Buscar</button></div></fieldset></form>
+  ${msgHTML(s.msg)}${conf}${grid}
+  <div class="row between"><button class="btn" data-a="c20nuevo">Nuevo</button>
+    <div class="row"><button class="btn" data-a="c20mod">Modificar</button><button class="btn danger" data-a="c20elim">Eliminar</button><button class="btn" data-a="c20salir">Salir</button></div></div>`;
+}
+
+/* ===================== Alta de pregunta ===================== */
+function v21() {
+  const s = st.c21;
+  const facs = s.comp ? FACT.filter(f => f.c == s.comp) : [];
+  const o = opc(s.opc);
+  const bad = k => s.errs.includes(k) ? ' bad' : '';
+  const items = o ? `<div class="grid-wrap"><table class="grid"><thead><tr><th class="num">Orden</th><th>Ítem de la opción</th><th class="num">Ponderación</th></tr></thead><tbody>` +
+    o.items.map((it, i) => `<tr><td class="num">${i + 1}</td><td>${esc(it)}</td><td class="num" style="width:140px"><input type="number" step="0.5" min="0" aria-label="Ponderación de ${esc(it)}" class="${bad('pond')}" data-bind="c21.pond.${i}" data-on="c21sum" value="${esc(s.pond[i])}"></td></tr>`).join('') +
+    `</tbody></table></div><div class="row end">Suma de ponderaciones: <span id="sum" class="sum"></span></div>` : `<div class="empty">Elegí una opción de respuesta para ponderar sus ítems.</div>`;
+  const done = s.done ? `<div class="dialog" role="alertdialog"><b>La Pregunta «${esc(s.done)}» se ha creado correctamente</b><span>¿Desea cargar otra?</span><div class="row end"><button class="btn" data-a="c21no">NO</button><button class="btn pri" data-a="c21si">SI</button></div></div>` : '';
+  return `<h2 class="title">Dar de alta pregunta</h2>
+  ${msgHTML(s.msg)}${done}
+  <fieldset${s.done ? ' disabled' : ''}><legend>Datos de la pregunta</legend><div class="fields">
+    <div class="field"><label for="c21comp">Competencia <i>*</i></label><select id="c21comp" class="${bad('comp')}" data-bind="c21.comp" data-on="c21comp">${opts(COMP, s.comp, 'Seleccione…')}</select></div>
+    <div class="field"><label for="c21fact">Factor <i>*</i></label><select id="c21fact" class="${bad('fact')}" data-bind="c21.fact"${s.comp ? '' : ' disabled'}>${opts(facs, s.fact, s.comp ? 'Seleccione…' : 'Elija una competencia')}</select></div>
+    <div class="field wide"><label for="c21nom">Nombre de la pregunta <i>*</i></label><input id="c21nom" type="text" maxlength="100" class="up${bad('nom')}" data-bind="c21.nom" value="${esc(s.nom)}"></div>
+    <div class="field wide"><label for="c21txt">Texto de la pregunta <i>*</i></label><textarea id="c21txt" maxlength="500" class="up${bad('txt')}" data-bind="c21.txt">${esc(s.txt)}</textarea></div>
+    <div class="field wide"><label for="c21desc">Descripción</label><input id="c21desc" type="text" maxlength="500" class="up" data-bind="c21.desc" value="${esc(s.desc)}"></div>
+    <div class="field"><label for="c21opc">Opción de respuesta <i>*</i></label><select id="c21opc" class="${bad('opc')}" data-bind="c21.opc" data-on="c21opc">${opts(OPC, s.opc, 'Seleccione…')}</select></div>
+  </div></fieldset>
+  <fieldset${s.done ? ' disabled' : ''}><legend>Ponderación de los ítems (debe sumar 10)</legend>${items}</fieldset>
+  <div class="row between"><button class="btn" data-a="c21ia">Generar con IA</button><div class="row"><button class="btn" data-a="c21cancel">Cancelar</button><button class="btn pri" data-a="c21ok">Aceptar</button></div></div>`;
+}
+function updateSum() {
+  const el = document.getElementById('sum'); if (!el) return;
+  const total = st.c21.pond.reduce((a, b) => a + (parseFloat(b) || 0), 0);
+  el.textContent = `${+total.toFixed(2)} / 10`;
+  el.className = 'sum ' + (Math.abs(total - 10) < 0.001 ? 'okv' : 'badv');
+}
+
+/* ===================== Evaluar candidatos ===================== */
+function v25() {
+  const s = st.c25;
+  const steps = [[1, 'Candidatos'], [2, 'Función y empresa'], [3, 'Lista y claves']];
+  const stepper = `<ol class="steps">${steps.map((x, i) => `<li class="${i + 1 === s.step ? 'on' : i + 1 < s.step ? 'done' : ''}"><b>${i + 1}</b>${x[1]}</li>`).join('')}</ol>`;
+  let body = '';
+  if (s.step === 1) {
+    const res = s.res ? (s.res.length ? `<div class="grid-wrap"><table class="grid"><thead><tr><th></th><th class="num">Nro</th><th>Apellido</th><th>Nombre</th><th>Documento</th><th>Estado del cuestionario</th></tr></thead><tbody>` +
+      s.res.map(c => { const e = ultimaEval(c.nro); return `<tr><td><input type="checkbox" aria-label="Seleccionar ${esc(c.ape)}" value="${c.nro}" data-on="c25chk"${s.chk.includes(c.nro) ? ' checked' : ''}></td><td class="num mono">${c.nro}</td><td>${esc(c.ape)}</td><td>${esc(c.nom)}</td><td>${c.td} ${c.doc}</td><td>${pill(e?.estado)}</td></tr>`; }).join('') +
+      `</tbody></table></div>` : `<div class="empty">No se encontraron candidatos.</div>`) : '';
+    const lista = s.lista.length ? `<div class="grid-wrap"><table class="grid"><thead><tr><th></th><th class="num">Nro</th><th>Apellido</th><th>Nombre</th><th>Documento</th></tr></thead><tbody>` +
+      s.lista.map(n => { const c = cand(n); return `<tr><td><input type="checkbox" aria-label="Marcar ${esc(c.ape)}" value="${n}" data-on="c25chkL"${s.chkLista.includes(n) ? ' checked' : ''}></td><td class="num mono">${n}</td><td>${esc(c.ape)}</td><td>${esc(c.nom)}</td><td>${c.td} ${c.doc}</td></tr>`; }).join('') +
+      `</tbody></table></div>` : `<div class="empty">Todavía no agregaste candidatos.</div>`;
+    body = `<form data-submit="c25buscar"><fieldset><legend>Búsqueda de candidatos</legend><div class="fields">
+      <div class="field"><label for="c25ape">Apellido</label><input id="c25ape" type="text" class="up" data-bind="c25.ape" value="${esc(s.ape)}"></div>
+      <div class="field"><label for="c25nom">Nombre</label><input id="c25nom" type="text" class="up" data-bind="c25.nom" value="${esc(s.nom)}"></div>
+      <div class="field"><label for="c25nro">Nro de candidato</label><input id="c25nro" type="text" inputmode="numeric" data-bind="c25.nro" value="${esc(s.nro)}"></div>
+    </div><div class="row end" style="margin-top:12px"><button class="btn pri" type="submit">Buscar</button></div></fieldset></form>
+    ${msgHTML(s.msg)}${res}
+    <div class="row end"><button class="btn" data-a="c25agregar">Agregar ↓</button></div>
+    <h3 class="sec">Candidatos a evaluar (${s.lista.length})</h3>${lista}
+    <div class="row between"><button class="btn" data-a="c25quitar">Quitar</button><div class="row"><button class="btn" data-a="c25cancel">Cancelar</button><button class="btn pri" data-a="c25sig1">Siguiente</button></div></div>`;
+  } else if (s.step === 2) {
+    const p = puesto(s.puesto);
+    let det = '';
+    if (s.inval) det = `<div class="dialog danger" role="alertdialog"><b>Las siguientes competencias del puesto no pueden ser evaluadas:</b><ul style="margin:0;padding-left:18px">${s.inval.map(x => `<li>${esc(x)}</li>`).join('')}</ul><div class="row end"><button class="btn pri" data-a="c25finInval">Aceptar</button></div></div>`;
+    else if (p) det = `<h3 class="sec">Competencias del puesto</h3><div class="grid-wrap"><table class="grid"><thead><tr><th>Competencia</th><th class="num">Ponderación mínima requerida</th></tr></thead><tbody>${p.car.map(([c, v]) => `<tr><td>${esc(comp(c).n)}</td><td class="num">${v.toFixed(2)}</td></tr>`).join('')}</tbody></table></div>`;
+    body = `<fieldset><legend>Función a evaluar</legend><div class="fields">
+      <div class="field"><label for="c25puesto">Función / puesto <i>*</i></label><select id="c25puesto" data-bind="c25.puesto" data-on="c25puesto">${opts(PUESTOS, s.puesto, 'Seleccione…', x => `${x.cod} · ${x.n}`, x => x.cod)}</select></div>
+      <div class="field"><label for="c25emp">Empresa</label><select id="c25emp" data-bind="c25.emp">${opts(EMPRESAS, s.emp, 'Seleccione…')}</select></div>
+    </div></fieldset>${msgHTML(s.msg)}${det}
+    <div class="row end"><button class="btn" data-a="c25cancel">Cancelar</button><button class="btn pri" data-a="c25sig2">Siguiente</button></div>`;
+  } else {
+    const p = puesto(s.puesto);
+    const g = s.generados;
+    const rows = (g || s.lista.map(n => ({ nro: n }))).map(x => { const c = cand(x.nro); return `<tr><td class="num mono">${c.nro}</td><td>${esc(c.ape)}</td><td>${esc(c.nom)}</td><td>${c.td} ${c.doc}</td><td>${esc(c.mail)}</td>${g ? `<td class="mono"><b>${x.clave}</b></td>` : ''}</tr>`; }).join('');
+    let exp = '';
+    if (g && s.export === 'ask') exp = `<div class="dialog" role="alertdialog"><b>¿Desea exportar los candidatos y sus claves a un archivo Excel?</b><div class="row end"><button class="btn" data-a="c25noExp">No exportar</button><button class="btn pri" data-a="c25exp">Exportar a Excel</button></div></div>`;
+    if (g && s.export === 'folder') exp = `<div class="dialog" role="dialog"><b>Guardar archivo</b><div class="fields"><div class="field wide"><label for="c25carpeta">Carpeta destino</label><input id="c25carpeta" type="text" class="mono" data-bind="c25.carpeta" value="${esc(s.carpeta)}"></div>
+      <div class="field wide"><label>Nombre del archivo</label><span class="mono">${esc(nombreXls(p))}</span></div></div>
+      <div class="row end"><button class="btn" data-a="c25expCancel">Cancelar</button><button class="btn pri" data-a="c25guardar">Guardar</button></div></div>`;
+    if (g && s.export === 'saved') exp = `<div class="msg ok">Se guardó <span class="mono">${esc(s.archivo)}</span> en <span class="mono">${esc(s.carpeta)}</span>.</div>
+      <h3 class="sec">Vista previa del .xls</h3><div class="grid-wrap"><table class="grid xls"><thead><tr><th>Nro Candidato</th><th>Apellido</th><th>Nombre</th><th>Tipo Doc</th><th>Nro Documento</th><th>Clave de Ingreso</th></tr></thead><tbody>${g.map(x => { const c = cand(x.nro); return `<tr><td>${c.nro}</td><td>${esc(c.ape)}</td><td>${esc(c.nom)}</td><td>${c.td}</td><td>${c.doc}</td><td>${x.clave}</td></tr>`; }).join('')}</tbody></table></div>`;
+    if (g && s.export === 'skip') exp = `<div class="msg info">No se exportó el archivo.</div>`;
+    body = `<dl class="kv"><dt>Función</dt><dd>${esc(p.cod)} · ${esc(p.n)}</dd><dt>Empresa</dt><dd>${esc(emp(s.emp)?.n || emp(p.emp).n)}</dd><dt>Candidatos</dt><dd>${s.lista.length}</dd></dl>
+      ${msgHTML(s.msg)}
+      <div class="grid-wrap"><table class="grid"><thead><tr><th class="num">Nro</th><th>Apellido</th><th>Nombre</th><th>Documento</th><th>Email</th>${g ? '<th>Clave generada</th>' : ''}</tr></thead><tbody>${rows}</tbody></table></div>
+      ${exp}
+      <div class="row end">${g ? (s.export === 'saved' || s.export === 'skip' ? `<button class="btn pri" data-a="c25cerrar">Volver a la pantalla principal</button>` : '') : `<button class="btn" data-a="c25cancel">Cancelar</button><button class="btn pri" data-a="c25finalizar">Finalizar</button>`}</div>`;
+  }
+  return `<h2 class="title">Evaluar candidatos</h2>${stepper}${body}`;
+}
+function nombreXls(p) { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}-${pad(d.getHours())}-${pad(d.getMinutes())}-${p.n}.xls`; }
+
+/* ===================== Cuestionario ===================== */
+function restante(ev) { return ev.inicio + CONF.tiempo * 60000 - Date.now(); }
+function v26() {
+  const s = st.c26;
+  if (s.fase === 'login') {
+    return `<h2 class="title">Ingreso al cuestionario</h2>
+    <form data-submit="c26login"><fieldset><legend>Datos del candidato</legend><div class="fields">
+      <div class="field"><label for="c26td">Tipo de documento</label><select id="c26td" data-bind="c26.td">${opts(['DNI', 'LC', 'LE', 'PASAPORTE'].map(x => ({ id: x, n: x })), s.td, 'Seleccione…')}</select></div>
+      <div class="field"><label for="c26doc">Número de documento</label><input id="c26doc" type="text" inputmode="numeric" data-bind="c26.doc" value="${esc(s.doc)}"></div>
+      <div class="field"><label for="c26clave">Clave de ingreso</label><input id="c26clave" type="text" maxlength="8" class="up mono" data-bind="c26.clave" value="${esc(s.clave)}" autocomplete="off"></div>
+    </div><div class="row end" style="margin-top:12px"><button class="btn pri" type="submit">Ingresar</button></div></fieldset></form>${msgHTML(s.msg)}`;
+  }
+  const ev = s.ev, c = cand(ev.cand), p = puesto(ev.puesto);
+  if (s.fase === 'instr') {
+    return `<h2 class="title">Cuestionario · Instrucciones</h2>
+    <dl class="kv"><dt>Candidato</dt><dd>${esc(c.ape)}, ${esc(c.nom)}</dd><dt>Función</dt><dd>${esc(p.n)}</dd><dt>Empresa</dt><dd>${esc(emp(ev.emp).n)}</dd></dl>
+    <div class="msg info">${esc(CONF.instrucciones)}</div>
+    <dl class="kv"><dt>Tiempo límite</dt><dd>${CONF.tiempo} minutos</dd><dt>Preguntas por bloque</dt><dd>${CONF.porBloque}</dd><dt>Accesos permitidos</dt><dd>${CONF.maxAccesos}</dd></dl>
+    ${msgHTML(s.msg)}
+    <div class="row end"><button class="btn" data-a="c26cancel">Cancelar</button><button class="btn pri" data-a="c26aceptar">Aceptar</button></div>`;
+  }
+  if (s.fase === 'fin') {
+    return `<h2 class="title">Cuestionario</h2>${msgHTML(s.fin)}<dl class="kv"><dt>Candidato</dt><dd>${esc(c.ape)}, ${esc(c.nom)}</dd><dt>Estado</dt><dd>${pill(ev.estado)}</dd></dl>
+      <div class="row end"><button class="btn pri" data-a="c26salir">Salir</button></div>`;
+  }
+  const total = Math.max(...ev.preg.map(x => x[1]));
+  const qs = ev.preg.filter(x => x[1] === s.bloque).map(x => PREG.find(q => q.id === x[0]) || { id: x[0], texto: '(pregunta eliminada)', o: 1 });
+  const rem = Math.max(0, restante(ev));
+  return `<div class="row between"><h2 class="title">Bloque ${s.bloque} de ${total}</h2><div class="row"><span class="cu">Tiempo restante</span><span id="timer" class="timer${rem < 5 * 60000 ? ' low' : ''}">${mmss(rem)}</span></div></div>
+    <div class="bar" aria-hidden="true"><i style="width:${((s.bloque - 1) / total) * 100}%"></i></div>
+    ${msgHTML(s.msg)}
+    ${qs.map((q, i) => `<div class="q${s.faltan.includes(q.id) ? ' bad' : ''}"><p>${(s.bloque - 1) * CONF.porBloque + i + 1}. ${esc(q.texto)}</p><div class="opts" role="radiogroup">${opc(q.o).items.map((it, k) =>
+      `<label><input type="radio" name="q${q.id}" value="${k + 1}" data-on="c26resp" data-q="${q.id}"${s.tmp[q.id] == k + 1 ? ' checked' : ''}>${esc(it)}</label>`).join('')}</div></div>`).join('')}
+    <div class="row end"><button class="btn pri" data-a="c26sig">${s.bloque === total ? 'Finalizar' : 'Siguiente'}</button></div>`;
+}
+const mmss = ms => { const t = Math.ceil(ms / 1000); return `${pad(Math.floor(t / 60))}:${pad(t % 60)}`; };
+function calcularResultado(ev) {
+  const p = puesto(ev.puesto); const det = [];
+  for (const [idc, req] of p.car) {
+    const vals = ev.preg.map(x => PREG.find(q => q.id === x[0])).filter(q => q && fact(q.f).c === idc && ev.resp[q.id])
+      .map(q => { const max = Math.max(...q.pond) || 1; return (q.pond[ev.resp[q.id] - 1] / max) * 10; });
+    const obt = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : 0;
+    det.push({ idc, req, obt, ok: obt >= req });
+  }
+  ev.puntaje = +(det.reduce((a, d) => a + d.obt, 0) / det.length).toFixed(2);
+  ev.aprobado = det.every(d => d.ok);
+}
+function tiempoAgotado(ev) { ev.estado = ev.estado === 'Activo' ? 'Sin Contestar' : 'Incompleto'; ev.ultimo = Date.now(); }
+
+/* ===================== Orden de mérito ===================== */
+function v28() {
+  const s = st.c28;
+  if (s.fase === 'rep') return vReporte(s.rep);
+  if (s.fase === 'evals') {
+    const p = puesto(s.sel); const evs = EVALS.filter(e => e.puesto === p.cod);
+    return `<h2 class="title">Emitir orden de mérito</h2><dl class="kv"><dt>Puesto</dt><dd>${esc(p.cod)} · ${esc(p.n)}</dd><dt>Empresa</dt><dd>${esc(emp(p.emp).n)}</dd></dl>
+      <fieldset><legend>Evaluaciones a incluir</legend><label class="row" style="margin-bottom:10px"><input type="checkbox" data-on="c28todas"${s.todas ? ' checked' : ''}> <b>TODAS</b></label>
+      <div class="grid-wrap"><table class="grid"><thead><tr><th></th><th class="num">Eval.</th><th>Candidato</th><th>Documento</th><th>Estado</th><th>Finalización</th></tr></thead><tbody>${evs.map(e => { const c = cand(e.cand); return `<tr><td><input type="checkbox" aria-label="Incluir evaluación ${e.id}" value="${e.id}" data-on="c28ev"${s.todas || s.evSel.includes(e.id) ? ' checked' : ''}${s.todas ? ' disabled' : ''}></td><td class="num mono">${e.id}</td><td>${esc(c.ape)}, ${esc(c.nom)}</td><td>${c.td} ${c.doc}</td><td>${pill(e.estado)}</td><td>${fmt(e.fin)}</td></tr>`; }).join('')}</tbody></table></div></fieldset>
+      ${msgHTML(s.msg)}<div class="row end"><button class="btn" data-a="c28volver">Volver</button><button class="btn pri" data-a="c28emitir">Emitir</button></div>`;
+  }
+  const res = s.res ? (s.res.length ? `<div class="grid-wrap"><table class="grid"><thead><tr><th></th><th>Código</th><th>Nombre del puesto</th><th>Empresa</th><th class="num">Candidatos</th><th class="num">Evaluaciones completas</th></tr></thead><tbody>` +
+    s.res.map(p => { const evs = EVALS.filter(e => e.puesto === p.cod); return `<tr class="${s.sel === p.cod ? 'sel' : ''}"><td><input type="radio" name="p28" aria-label="Seleccionar ${esc(p.cod)}" value="${p.cod}" data-on="c28sel"${s.sel === p.cod ? ' checked' : ''}></td><td class="mono">${p.cod}</td><td>${esc(p.n)}</td><td>${esc(emp(p.emp).n)}</td><td class="num">${evs.length}</td><td class="num">${evs.filter(e => e.estado === 'Completo').length}</td></tr>`; }).join('') +
+    `</tbody></table></div><div class="row end"><button class="btn pri" data-a="c28sigP">Emitir el orden de mérito</button></div>` : `<div class="empty">No hay puestos que coincidan con los criterios.</div>`) : '';
+  return `<h2 class="title">Emitir orden de mérito</h2>
+  <form data-submit="c28buscar"><fieldset><legend>Criterios de búsqueda del puesto</legend><div class="fields">
+    <div class="field"><label for="c28cod">Código</label><input id="c28cod" type="text" class="up mono" data-bind="c28.cod" value="${esc(s.cod)}"></div>
+    <div class="field"><label for="c28nom">Nombre del puesto</label><input id="c28nom" type="text" class="up" data-bind="c28.nom" value="${esc(s.nom)}"></div>
+    <div class="field"><label for="c28emp">Empresa</label><select id="c28emp" data-bind="c28.emp">${opts(EMPRESAS, s.emp, 'Todas')}</select></div>
+  </div><div class="row end" style="margin-top:12px"><button class="btn" type="button" data-a="c28cancel">Cancelar</button><button class="btn pri" type="submit">Buscar</button></div></fieldset></form>
+  ${msgHTML(s.msg)}${res}`;
+}
+function vReporte(r) {
+  const p = puesto(r.puesto);
+  const datos = e => `<span style="white-space:nowrap">Inicio ${fmt(e.inicio)}</span><br><span style="white-space:nowrap">${e.estado === 'Completo' ? 'Fin ' + fmt(e.fin) : 'Último ingreso ' + fmt(e.ultimo)}</span><br>Accesos ${e.accesos}`;
+  const fila = (e, pos, conPuntaje) => { const c = cand(e.cand); return `<tr>${pos != null ? `<td class="num">${pos}</td>` : ''}<td>${c.td}</td><td class="mono">${c.doc}</td><td>${esc(c.ape)}</td><td>${esc(c.nom)}</td>${conPuntaje ? `<td class="num"><b>${e.puntaje.toFixed(2)}</b></td>` : ''}<td>${datos(e)}</td></tr>`; };
+  const head = (pos, pun) => `<thead><tr>${pos ? '<th class="num">Pos.</th>' : ''}<th>Tipo doc.</th><th>Nro documento</th><th>Apellido</th><th>Nombre</th>${pun ? '<th class="num">Puntaje</th>' : ''}<th>Datos adicionales</th></tr></thead>`;
+  const tabla = (rows, pos, pun) => rows.length ? `<div class="grid-wrap"><table class="grid">${head(pos, pun)}<tbody>${rows.map((e, i) => fila(e, pos ? i + 1 : null, pun)).join('')}</tbody></table></div>` : `<div class="empty">Sin candidatos en este grupo.</div>`;
+  const estados = ['Activo', 'En Proceso', 'Incompleto', 'Sin Contestar'].filter(x => r.resto.some(e => e.estado === x));
+  return `<div class="report"><header><div><h4>ORDEN DE MÉRITO</h4><span class="cu">${esc(p.cod)} · ${esc(p.n)} · ${esc(emp(p.emp).n)}</span></div>
+    <dl class="kv"><dt>Emisión</dt><dd>${fmt(r.fecha)}</dd><dt>Emisor</dt><dd>CONSULTOR</dd><dt>Evaluaciones</dt><dd>${r.todas ? 'TODAS' : r.n}</dd></dl></header>
+    <h3 class="sec">Orden de mérito: completos que alcanzaron las ponderaciones mínimas</h3>${tabla(r.aprob, true, true)}
+    <h3 class="sec">Completos que no alcanzaron las ponderaciones mínimas</h3>${tabla(r.noAlc, false, true)}
+    <h3 class="sec">Resto de candidatos agrupados por estado del cuestionario</h3>
+    ${estados.length ? estados.map(x => `<div class="row">${pill(x)}</div>${tabla(r.resto.filter(e => e.estado === x), false, false)}`).join('') : `<div class="empty">Sin candidatos en este grupo.</div>`}
+  </div>
+  <div class="row end"><button class="btn" data-a="c28nuevo">Cerrar</button><button class="btn pri" data-a="c28imprimir">Imprimir</button></div>`;
+}
+
+/* ===================== Acciones ===================== */
+const A = {
+  /* Gestión de preguntas */
+  c20comp() { st.c20.fact = ''; },
+  c20buscar() {
+    const s = st.c20; s.sel = null; s.confirm = false;
+    if (!s.comp && !s.fact && !s.nom.trim()) { s.res = null; s.msg = { t: 'err', m: 'Debe ingresar al menos un criterio de búsqueda (Competencia, Factor o Nombre).' }; return; }
+    s.res = PREG.filter(p => (!s.comp || fact(p.f).c == s.comp) && (!s.fact || p.f == s.fact) && (!s.nom.trim() || p.nombre.includes(s.nom.trim())));
+    s.msg = s.res.length ? null : { t: 'info', m: 'No se encontraron preguntas para los criterios ingresados.' };
+  },
+  c20sel(el) { st.c20.sel = +el.value; st.c20.msg = null; st.c20.confirm = false; },
+  c20nuevo() { route = 'cu021'; },
+  c20mod() { const s = st.c20; if (!s.sel) { s.msg = { t: 'err', m: 'Debe seleccionar una pregunta.' }; return; } s.msg = { t: 'info', m: `La modificación de la pregunta «${PREG.find(p => p.id === s.sel).nombre}» no está disponible en esta versión.` }; },
+  c20elim() { const s = st.c20; if (!s.sel) { s.msg = { t: 'err', m: 'Debe seleccionar una pregunta.' }; return; } s.msg = null; s.confirm = true; },
+  c20elimNo() { st.c20.confirm = false; },
+  c20elimOk() { const s = st.c20; const nom = (PREG.find(p => p.id === s.sel) || {}).nombre; PREG = PREG.filter(p => p.id !== s.sel); s.res = s.res.filter(p => p.id !== s.sel); s.sel = null; s.confirm = false; s.msg = { t: 'ok', m: `Los datos de la pregunta ${nom} han sido eliminados del sistema.` }; },
+  c20salir() { reset('c20'); toast('Se cerró Gestionar preguntas.'); },
+  /* Alta de pregunta */
+  c21comp() { st.c21.fact = ''; },
+  c21opc() { const o = opc(st.c21.opc); st.c21.pond = o ? o.items.map(() => '') : []; },
+  c21sum() { updateSum(); },
+  c21ia() {
+    const s = st.c21;
+    if (!s.comp || !s.fact) { s.msg = { t: 'err', m: 'Debe seleccionar Competencia y Factor para generar una pregunta con IA.' }; s.errs = [!s.comp && 'comp', !s.fact && 'fact'].filter(Boolean); return; }
+    const c = comp(s.comp).n, f = fact(s.fact).n;
+    s.nom = 'PREGUNTA EVALUACION ' + f;
+    s.txt = `INDIQUE SU GRADO DE ACUERDO RESPECTO A LA APLICACION DE PRACTICAS CLAVE EN ${f} DENTRO DE ${c}?`;
+    s.desc = 'GENERADA AUTOMATICAMENTE PARA ' + c;
+    s.opc = '1'; s.pond = OPC[0].def.map(String); s.errs = [];
+    s.msg = { t: 'info', m: 'Se generó una propuesta de pregunta con IA. Revísela antes de aceptar.' };
+  },
+  c21ok() {
+    const s = st.c21; s.errs = []; const faltan = [];
+    if (!s.comp) { faltan.push('Competencia'); s.errs.push('comp'); }
+    if (!s.fact) { faltan.push('Factor'); s.errs.push('fact'); }
+    if (!s.nom.trim()) { faltan.push('Nombre de Pregunta'); s.errs.push('nom'); }
+    if (!s.txt.trim()) { faltan.push('Texto de Pregunta'); s.errs.push('txt'); }
+    if (!s.opc) { faltan.push('Opción de Respuesta'); s.errs.push('opc'); }
+    if (faltan.length) { s.msg = { t: 'err', m: 'Faltan completar los siguientes campos obligatorios: ' + faltan.join(', ') + '.' }; return; }
+    if (s.pond.some(v => v === '' || isNaN(parseFloat(v)))) { s.errs.push('pond'); s.msg = { t: 'err', m: 'Debe asignar las ponderaciones de los ítems de la opción de respuesta.' }; return; }
+    if (s.pond.some(v => parseFloat(v) < 0)) { s.errs.push('pond'); s.msg = { t: 'err', m: 'Las ponderaciones de las opciones deben ser mayores o iguales a 0.' }; return; }
+    const suma = s.pond.reduce((a, b) => a + parseFloat(b), 0);
+    if (Math.abs(suma - 10) > 0.001) { s.errs.push('pond'); s.msg = { t: 'err', m: `La suma de las ponderaciones de los ítems debe ser exactamente 10 puntos (suma actual: ${+suma.toFixed(2)}).` }; return; }
+    const nom = s.nom.trim().toUpperCase(), txt = s.txt.trim().toUpperCase();
+    const dup = PREG.find(p => p.f == s.fact && (p.nombre === nom || p.texto === txt));
+    if (dup) { s.errs.push(dup.nombre === nom ? 'nom' : 'txt'); s.msg = { t: 'err', m: `Ya existe una pregunta registrada con el mismo ${dup.nombre === nom ? 'nombre' : 'enunciado'} para la competencia y factor seleccionados («${dup.nombre}»).` }; return; }
+    PREG.push({ id: nextPreg++, nombre: nom, texto: txt, desc: s.desc.trim().toUpperCase(), f: +s.fact, o: +s.opc, pond: s.pond.map(parseFloat) });
+    s.msg = null; s.done = nom;
+  },
+  c21si() { reset('c21'); },
+  c21no() { reset('c21'); route = 'cu020'; },
+  c21cancel() { reset('c21'); route = 'cu020'; },
+  /* Evaluar candidatos */
+  c25buscar() {
+    const s = st.c25; s.msg = null; s.chk = [];
+    s.res = CAND.filter(c => (!s.ape.trim() || c.ape.includes(s.ape.trim())) && (!s.nom.trim() || c.nom.includes(s.nom.trim())) && (!s.nro.trim() || String(c.nro) === s.nro.trim()));
+  },
+  c25chk(el) { const s = st.c25, n = +el.value; s.chk = el.checked ? [...s.chk, n] : s.chk.filter(x => x !== n); },
+  c25chkL(el) { const s = st.c25, n = +el.value; s.chkLista = el.checked ? [...s.chkLista, n] : s.chkLista.filter(x => x !== n); },
+  c25agregar() { const s = st.c25; if (!s.chk.length) { s.msg = { t: 'err', m: 'Debe seleccionar uno o más candidatos.' }; return; } s.lista = [...new Set([...s.lista, ...s.chk])]; s.chk = []; s.msg = null; },
+  c25quitar() { const s = st.c25; if (!s.chkLista.length) { s.msg = { t: 'err', m: 'Marque en la grilla «Candidatos a evaluar» los candidatos a quitar.' }; return; } s.lista = s.lista.filter(n => !s.chkLista.includes(n)); s.chkLista = []; s.msg = null; },
+  c25sig1() {
+    const s = st.c25;
+    if (!s.lista.length) { s.msg = { t: 'err', m: 'Debe seleccionar uno o más candidatos.' }; return; }
+    const act = s.lista.map(cand).filter(c => { const e = ultimaEval(c.nro); return e && (e.estado === 'Activo' || e.estado === 'En Proceso'); });
+    if (act.length) { s.msg = { t: 'err', m: 'Los siguientes candidatos poseen cuestionarios activos o en proceso y no pueden ser evaluados nuevamente: ' + act.map(c => `${c.ape}, ${c.nom}`).join('; ') + '.' }; return; }
+    s.msg = null; s.step = 2;
+  },
+  c25puesto() { const s = st.c25, p = puesto(s.puesto); s.msg = null; s.inval = null; if (!p) return; s.emp = String(p.emp); const inv = competenciasInvalidas(p); if (inv.length) s.inval = inv; },
+  c25finInval() { reset('c25'); toast('No es posible evaluar candidatos para el puesto seleccionado.'); },
+  c25sig2() { const s = st.c25; if (!s.puesto) { s.msg = { t: 'err', m: 'Debe seleccionar una función.' }; return; } if (s.inval) return; s.msg = null; s.step = 3; },
+  c25finalizar() {
+    const s = st.c25;
+    s.generados = s.lista.map(n => { const clave = genClave(); EVALS.push({ id: nextEval++, cand: n, puesto: s.puesto, emp: +s.emp || puesto(s.puesto).emp, estado: 'Activo', clave, inicio: null, fin: null, ultimo: null, accesos: 0 }); return { nro: n, clave }; });
+    s.msg = { t: 'ok', m: `Se generaron ${s.generados.length} evaluaciones con cuestionario en estado Activo.` }; s.export = 'ask';
+  },
+  c25exp() { st.c25.export = 'folder'; },
+  c25noExp() { st.c25.export = 'skip'; },
+  c25expCancel() { st.c25.export = 'ask'; },
+  c25guardar() { const s = st.c25; s.archivo = nombreXls(puesto(s.puesto)); s.export = 'saved'; },
+  c25cerrar() { reset('c25'); },
+  c25cancel() { reset('c25'); toast('Se canceló la evaluación de candidatos.'); },
+  /* Cuestionario */
+  c26login() {
+    const s = st.c26; const generic = { t: 'err', m: 'Los datos ingresados no son válidos o no existe un cuestionario para el Candidato.' };
+    const c = CAND.find(x => x.td === s.td && x.doc === s.doc.trim());
+    const ev = c && EVALS.find(e => e.cand === c.nro && e.clave === s.clave.trim().toUpperCase() && (e.estado === 'Activo' || e.estado === 'En Proceso'));
+    if (!ev) { s.msg = generic; return; }
+    s.msg = null; s.ev = ev;
+    if (ev.estado === 'Activo') { s.fase = 'instr'; return; }
+    if (restante(ev) <= 0) { tiempoAgotado(ev); s.msg = { t: 'err', m: 'Se ha superado el tiempo máximo para completar el cuestionario. El mismo quedó en estado Incompleto.' }; s.fase = 'login'; return; }
+    if (ev.accesos >= CONF.maxAccesos) { tiempoAgotado(ev); s.msg = { t: 'err', m: 'Se ha superado la cantidad máxima de accesos permitidos. El cuestionario quedó en estado Incompleto.' }; s.fase = 'login'; return; }
+    ev.accesos++; ev.ultimo = Date.now();
+    const pend = ev.preg.find(x => !ev.resp[x[0]]);
+    s.bloque = pend ? pend[1] : 1; s.tmp = {}; s.faltan = [];
+    s.msg = { t: 'warn', m: `Retomás el cuestionario en el bloque ${s.bloque}. Acceso ${ev.accesos} de ${CONF.maxAccesos}.` };
+    s.fase = 'preg';
+  },
+  c26cancel() { reset('c26'); },
+  c26aceptar() {
+    const s = st.c26, ev = s.ev, p = puesto(ev.puesto);
+    const inv = competenciasInvalidas(p);
+    if (inv.length) { s.msg = { t: 'err', m: 'El puesto no puede evaluarse: ' + inv.join('; ') }; return; }
+    let sel = [];
+    for (const [idc] of p.car) for (const f of FACT.filter(x => x.c === idc)) { const d = PREG.filter(q => q.f === f.id); if (d.length >= 2) sel.push(...shuffle(d.slice()).slice(0, 2)); }
+    if (!sel.length) { s.msg = { t: 'err', m: 'No se encontraron suficientes preguntas activas para armar el cuestionario.' }; return; }
+    shuffle(sel);
+    ev.preg = sel.map((q, i) => [q.id, Math.floor(i / CONF.porBloque) + 1]); ev.resp = {};
+    ev.estado = 'En Proceso'; ev.inicio = Date.now(); ev.ultimo = ev.inicio; ev.accesos = 1;
+    s.bloque = 1; s.tmp = {}; s.faltan = []; s.msg = null; s.fase = 'preg';
+  },
+  c26resp(el) { st.c26.tmp[el.dataset.q] = +el.value; st.c26.faltan = st.c26.faltan.filter(x => x !== +el.dataset.q); },
+  c26sig() {
+    const s = st.c26, ev = s.ev;
+    if (restante(ev) <= 0) return agotar();
+    const ids = ev.preg.filter(x => x[1] === s.bloque).map(x => x[0]);
+    s.faltan = ids.filter(id => !s.tmp[id]);
+    if (s.faltan.length) { s.msg = { t: 'err', m: `Debe responder todas las preguntas del bloque antes de continuar. Preguntas sin responder: ${s.faltan.length}.` }; return; }
+    Object.assign(ev.resp, s.tmp); s.tmp = {}; s.msg = null; ev.ultimo = Date.now();
+    const total = Math.max(...ev.preg.map(x => x[1]));
+    if (s.bloque < total) { s.bloque++; return; }
+    ev.estado = 'Completo'; ev.fin = Date.now(); calcularResultado(ev);
+    s.fin = { t: 'ok', m: 'Cuestionario completado con éxito. Gracias por participar.' }; s.fase = 'fin';
+  },
+  c26salir() { reset('c26'); },
+  /* Orden de mérito */
+  c28buscar() {
+    const s = st.c28; s.sel = null;
+    if (!s.cod.trim() && !s.nom.trim() && !s.emp) { s.res = null; s.msg = { t: 'err', m: 'Debe completar al menos un criterio de búsqueda (Código, Nombre del Puesto o Empresa).' }; return; }
+    s.res = PUESTOS.filter(p => (!s.cod.trim() || p.cod.includes(s.cod.trim())) && (!s.nom.trim() || p.n.includes(s.nom.trim())) && (!s.emp || p.emp == s.emp));
+    s.msg = null;
+  },
+  c28sel(el) { st.c28.sel = el.value; st.c28.msg = null; },
+  c28sigP() {
+    const s = st.c28;
+    if (!s.sel) { s.msg = { t: 'err', m: 'Debe seleccionar un puesto de la grilla.' }; return; }
+    if (!EVALS.some(e => e.puesto === s.sel)) { s.msg = { t: 'err', m: 'El puesto seleccionado no posee evaluaciones registradas.' }; return; }
+    s.msg = null; s.todas = true; s.evSel = []; s.fase = 'evals';
+  },
+  c28todas(el) { st.c28.todas = el.checked; st.c28.evSel = []; },
+  c28ev(el) { const s = st.c28, n = +el.value; s.evSel = el.checked ? [...s.evSel, n] : s.evSel.filter(x => x !== n); },
+  c28volver() { st.c28.fase = 'buscar'; st.c28.msg = null; },
+  c28emitir() {
+    const s = st.c28;
+    const evs = EVALS.filter(e => e.puesto === s.sel && (s.todas || s.evSel.includes(e.id)));
+    if (!evs.length) { s.msg = { t: 'err', m: 'Debe seleccionar al menos una evaluación válida del puesto.' }; return; }
+    const comp_ = evs.filter(e => e.estado === 'Completo');
+    s.rep = { puesto: s.sel, fecha: Date.now(), todas: s.todas, n: evs.length,
+      aprob: comp_.filter(e => e.aprobado).sort((a, b) => b.puntaje - a.puntaje),
+      noAlc: comp_.filter(e => !e.aprobado).sort((a, b) => b.puntaje - a.puntaje),
+      resto: evs.filter(e => e.estado !== 'Completo').sort((a, b) => cand(a.cand).ape.localeCompare(cand(b.cand).ape)) };
+    s.msg = null; s.fase = 'rep';
+  },
+  c28imprimir() { toast('El listado se envió a la impresora.'); },
+  c28nuevo() { st.c28.fase = 'buscar'; st.c28.rep = null; },
+  c28cancel() { reset('c28'); toast('Se canceló la emisión del orden de mérito.'); }
+};
+function agotar() { const s = st.c26; tiempoAgotado(s.ev); s.fin = { t: 'err', m: 'Se agotó el tiempo límite durante la resolución. El cuestionario quedó en estado Incompleto.' }; s.fase = 'fin'; render(); }
+
+/* ===================== Rutas y render ===================== */
+const ROUTES = {
+  cu020: { name: 'Preguntas', cls: () => 'Gestión de preguntas', view: v20 },
+  cu021: { name: 'Nueva pregunta', cls: () => 'Alta de pregunta', view: v21, after: updateSum },
+  cu025: { name: 'Evaluar candidatos', cls: () => ['Evaluar candidatos · Selección de candidatos', 'Evaluar candidatos · Función y empresa', 'Evaluar candidatos · Candidatos a evaluar'][st.c25.step - 1], view: v25 },
+  cu026: { name: 'Portal del candidato', cls: () => ({ login: 'Ingreso al cuestionario', instr: 'Cuestionario · Instrucciones', preg: 'Cuestionario', fin: 'Cuestionario' })[st.c26.fase], view: v26 },
+  cu028: { name: 'Orden de mérito', cls: () => st.c28.fase === 'rep' ? 'Orden de mérito · Listado' : 'Emitir orden de mérito', view: v28 }
+};
+let route = 'cu020';
+const screen = document.getElementById('screen');
+function render() {
+  const r = ROUTES[route];
+  // El alta (CU021) no tiene entrada propia en el menú: se abre con el botón Nuevo de Preguntas (CU020).
+  const link = k => `<a href="#${k}" data-nav="${k}"${k === route || (k === 'cu020' && route === 'cu021') ? ' aria-current="page"' : ''}><b>${k.toUpperCase()}</b><span>${ROUTES[k].name}</span></a>`;
+  document.getElementById('tabs').innerHTML =
+    '<div class="group">Consultor</div>' + ['cu020', 'cu025', 'cu028'].map(link).join('') +
+    '<div class="group">Candidato</div>' + link('cu026') +
+    '<div class="foot">Versión offline con los datos de prueba de <span class="mono">seed_datos.sql</span>. La versión real está en <span class="mono">frontend/</span>.</div>';
+  document.getElementById('cls').textContent = r.cls();
+  document.getElementById('cuid').textContent = route.toUpperCase();
+  document.getElementById('wtitle').textContent = r.cls() + ' — Capit@l Humano';
+  const portal = route === 'cu026';
+  document.getElementById('usr').textContent = portal ? 'Portal del candidato' : 'Usuario: CONSULTOR';
+  document.getElementById('avatar').textContent = portal ? 'CA' : 'CO';
+  screen.innerHTML = r.view();
+  r.after && r.after();
+}
+function setPath(path, v) { const ks = path.split('.'); let o = st; for (let i = 0; i < ks.length - 1; i++) o = o[ks[i]]; o[ks[ks.length - 1]] = v; }
+function go() { const h = location.hash.replace('#', ''); route = ROUTES[h] ? h : 'cu020'; render(); }
+window.addEventListener('hashchange', go);
+
+document.addEventListener('click', e => { const n = e.target.closest('[data-nav]'); if (n) { e.preventDefault(); try { history.replaceState(null, '', '#' + n.dataset.nav); } catch (_) {} route = n.dataset.nav; render(); return; } const a = e.target.closest('[data-a]'); if (!a) return; e.preventDefault(); A[a.dataset.a](a); render(); });
+screen.addEventListener('submit', e => { e.preventDefault(); const f = e.target.dataset.submit; if (f) { A[f](); render(); } });
+screen.addEventListener('input', e => {
+  const el = e.target; if (!el.dataset.bind || el.tagName === 'SELECT') return;
+  if (el.classList.contains('up')) { const p = el.selectionStart; el.value = el.value.toUpperCase(); try { el.setSelectionRange(p, p); } catch (_) {} }
+  setPath(el.dataset.bind, el.value);
+  if (el.dataset.on) A[el.dataset.on](el);
+});
+screen.addEventListener('change', e => {
+  const el = e.target;
+  if (el.tagName === 'SELECT' && el.dataset.bind) { setPath(el.dataset.bind, el.value); if (el.dataset.on) A[el.dataset.on](el); render(); return; }
+  if (el.dataset.on && (el.type === 'checkbox' || el.type === 'radio')) { A[el.dataset.on](el); if (route !== 'cu026') render(); }
+});
+setInterval(() => {
+  if (route !== 'cu026' || st.c26.fase !== 'preg') return;
+  const rem = restante(st.c26.ev);
+  if (rem <= 0) { agotar(); return; }
+  const t = document.getElementById('timer'); if (t) { t.textContent = mmss(rem); t.classList.toggle('low', rem < 5 * 60000); }
+}, 1000);
+go();
+</script>

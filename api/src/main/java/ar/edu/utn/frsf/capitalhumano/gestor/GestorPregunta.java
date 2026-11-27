@@ -9,8 +9,10 @@ import ar.edu.utn.frsf.capitalhumano.model.Factor;
 import ar.edu.utn.frsf.capitalhumano.model.ItemRespuesta;
 import ar.edu.utn.frsf.capitalhumano.model.OpcionRespuesta;
 import ar.edu.utn.frsf.capitalhumano.model.Pregunta;
+import ar.edu.utn.frsf.capitalhumano.model.RegistroAuditoria;
 import jakarta.annotation.PostConstruct;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -21,7 +23,7 @@ import java.util.stream.Collectors;
 /**
  * Controlador de negocio (Singleton) encargado de la gestion, busqueda, validacion,
  * alta, baja, modificacion y generacion asistida por IA de {@link Pregunta}
- * para los casos de uso CU020 y CU021.
+ * para los casos de uso CU020, CU021, CU022, CU023 y CU033.
  *
  * @author Caraballo, Lucas
  * @author Causero, Alejo
@@ -38,6 +40,7 @@ public class GestorPregunta {
 
     private static final double SUMA_PONDERACIONES_REQUERIDA = 10.0;
     private static final double TOLERANCIA_DECIMALES = 0.001;
+    private static final String ENTIDAD_AUDITORIA = "PREGUNTA";
 
     private static GestorPregunta instancia;
     private final DAOFactory daoFactory;
@@ -149,6 +152,7 @@ public class GestorPregunta {
      * @return {@link PreguntaDTO} persistido con su identificador generado
      * @exception NegocioException si alguna validacion de formato, ponderacion o duplicidad falla
      */
+    @Transactional
     public PreguntaDTO altaPregunta(PreguntaDTO dto) {
         validarDatosAlta(dto);
 
@@ -190,8 +194,55 @@ public class GestorPregunta {
      *
      * @param p entidad {@link Pregunta} a guardar
      */
+    @Transactional
     public void altaPregunta(Pregunta p) {
         daoFactory.getPreguntaDAO().guardar(p);
+    }
+
+    /**
+     * Modifica los datos de una pregunta existente (CU022).
+     * La competencia y el factor son de solo lectura: se conservan los de la pregunta guardada aunque el DTO
+     * traiga otros. Se validan TODAS las omisiones y TODAS las longitudes excedidas juntas (flujos 2.A y 2.B),
+     * la suma de ponderaciones igual a 10 y que ninguna otra pregunta del factor tenga el mismo nombre o
+     * el mismo texto (flujo 2.C), aclarando cual de las dos validaciones no se supero.
+     * Los cuestionarios ya armados no cambian: guardan su propia copia de la pregunta.
+     *
+     * @param idPregunta identificador de la pregunta a modificar
+     * @param dto datos modificados provenientes de la capa de presentacion
+     * @return {@link PreguntaDTO} con la pregunta modificada
+     * @exception NegocioException si la pregunta no existe o alguna validacion falla
+     */
+    @Transactional
+    public PreguntaDTO modificarPregunta(int idPregunta, PreguntaDTO dto) {
+        Pregunta pregunta = obtenerPregunta(idPregunta);
+        validarDatosModificacion(dto);
+
+        OpcionRespuesta plantilla = gestorCompetencia.obtenerOpcionRespuestaPorId(dto.getIdOpcionRespuesta());
+        List<ItemRespuesta> itemsPonderados = construirYValidarItemsPonderados(plantilla, dto.getItems());
+        OpcionRespuesta opcionConfigurada = new OpcionRespuesta(
+                plantilla.getIdOpcion(), plantilla.getNombre(), itemsPonderados);
+        opcionConfigurada.setDescripcion(plantilla.getDescripcion());
+
+        String nombre = dto.getNombre().trim().toUpperCase();
+        String texto = dto.getTextoPregunta().trim().toUpperCase();
+        String descripcion = dto.getDescripcion() != null && !dto.getDescripcion().isBlank()
+                ? dto.getDescripcion().trim().toUpperCase() : null;
+
+        boolean nombreRepetido = daoFactory.getPreguntaDAO().existeNombreEnFactor(pregunta.getFactor(), nombre, idPregunta);
+        boolean textoRepetido = daoFactory.getPreguntaDAO().existeTextoEnFactor(pregunta.getFactor(), texto, idPregunta);
+        if (nombreRepetido || textoRepetido) {
+            String cual = nombreRepetido && textoRepetido ? "el mismo nombre y la misma pregunta"
+                    : nombreRepetido ? "el mismo nombre" : "la misma pregunta";
+            throw new NegocioException("Ya existe una pregunta con " + cual
+                    + " para la competencia y el factor de esta pregunta.");
+        }
+
+        pregunta.setNombre(nombre);
+        pregunta.setTextoPregunta(texto);
+        pregunta.setDescripcion(descripcion);
+        pregunta.setOpcionDeRespuesta(opcionConfigurada);
+        modificarPregunta(pregunta);
+        return convertirADTO(pregunta);
     }
 
     /**
@@ -199,19 +250,32 @@ public class GestorPregunta {
      *
      * @param p entidad {@link Pregunta} con los datos modificados
      */
+    @Transactional
     public void modificarPregunta(Pregunta p) {
         daoFactory.getPreguntaDAO().actualizar(p);
     }
 
     /**
-     * Realiza la baja logica de una pregunta a partir de su identificador.
+     * Realiza la baja logica de una pregunta a partir de su identificador y deja el registro de
+     * auditoria con el usuario y la fecha y hora de la eliminacion (requerimiento especial del CU023).
+     * La baja y la auditoria se hacen en la misma transaccion: no hay baja sin registro.
      *
      * @param idPregunta identificador de la pregunta a eliminar
-     * @exception NegocioException si la pregunta no existe
+     * @param usuario usuario que realiza la baja
+     * @return la pregunta dada de baja
+     * @exception NegocioException si la pregunta no existe o no se indico el usuario
      */
-    public void bajaPregunta(int idPregunta) {
+    @Transactional
+    public Pregunta bajaPregunta(int idPregunta, String usuario) {
+        if (usuario == null || usuario.isBlank()) {
+            throw new NegocioException("No se pudo identificar al usuario que realiza la baja.");
+        }
         Pregunta p = obtenerPregunta(idPregunta);
         bajaPregunta(p);
+        daoFactory.getAuditoriaDAO().registrar(new RegistroAuditoria(
+                usuario.trim().toUpperCase(), RegistroAuditoria.ACCION_BAJA, ENTIDAD_AUDITORIA,
+                String.valueOf(p.getIdPregunta()), "Baja de la pregunta " + p.getNombre()));
+        return p;
     }
 
     /**
@@ -219,6 +283,7 @@ public class GestorPregunta {
      *
      * @param p entidad {@link Pregunta} a eliminar
      */
+    @Transactional
     public void bajaPregunta(Pregunta p) {
         daoFactory.getPreguntaDAO().eliminar(p);
     }
@@ -283,31 +348,67 @@ public class GestorPregunta {
         if (dto == null) {
             throw new NegocioException("Los datos de la pregunta son obligatorios.");
         }
-        List<String> errores = new ArrayList<>();
+        List<String> omitidos = new ArrayList<>();
+        List<String> largos = new ArrayList<>();
         if (dto.getIdCompetencia() <= 0) {
-            errores.add("Competencia");
+            omitidos.add("Competencia");
         }
         if (dto.getIdFactor() <= 0) {
-            errores.add("Factor");
+            omitidos.add("Factor");
         }
-        if (dto.getNombre() == null || dto.getNombre().trim().isEmpty()) {
-            errores.add("Nombre de Pregunta");
-        } else if (dto.getNombre().trim().length() > 120) {
-            throw new NegocioException("El Nombre de Pregunta excede la longitud maxima permitida (120 caracteres).");
-        }
-        if (dto.getTextoPregunta() == null || dto.getTextoPregunta().trim().isEmpty()) {
-            errores.add("Texto de Pregunta");
-        } else if (dto.getTextoPregunta().trim().length() > 500) {
-            throw new NegocioException("El Texto de Pregunta excede la longitud maxima permitida (500 caracteres).");
-        }
-        if (dto.getDescripcion() != null && dto.getDescripcion().trim().length() > 500) {
-            throw new NegocioException("La Descripcion excede la longitud maxima permitida (500 caracteres).");
-        }
+        revisarCampo(dto.getNombre(), "Nombre de Pregunta", 100, true, omitidos, largos);
+        revisarCampo(dto.getTextoPregunta(), "Texto de Pregunta", 500, true, omitidos, largos);
+        revisarCampo(dto.getDescripcion(), "Descripcion", 500, false, omitidos, largos);
         if (dto.getIdOpcionRespuesta() <= 0) {
-            errores.add("Opcion de Respuesta");
+            omitidos.add("Opcion de Respuesta");
         }
-        if (!errores.isEmpty()) {
-            throw new NegocioException("Faltan completar los siguientes campos obligatorios: " + String.join(", ", errores));
+        lanzarSiHayErrores(omitidos, largos);
+    }
+
+    /**
+     * Validaciones del CU022: junta TODAS las omisiones (2.A) y TODOS los campos que exceden su longitud
+     * (2.B) en un solo mensaje. La competencia y el factor no se validan porque son de solo lectura.
+     */
+    private void validarDatosModificacion(PreguntaDTO dto) {
+        if (dto == null) {
+            throw new NegocioException("Los datos de la pregunta son obligatorios.");
+        }
+        List<String> omitidos = new ArrayList<>();
+        List<String> largos = new ArrayList<>();
+        revisarCampo(dto.getNombre(), "Nombre de Pregunta", 100, true, omitidos, largos);
+        revisarCampo(dto.getTextoPregunta(), "Pregunta", 500, true, omitidos, largos);
+        revisarCampo(dto.getDescripcion(), "Descripcion", 500, false, omitidos, largos);
+        if (dto.getIdOpcionRespuesta() <= 0) {
+            omitidos.add("Opcion de Respuesta");
+        }
+        lanzarSiHayErrores(omitidos, largos);
+    }
+
+    /**
+     * Flujos 2.A y 2.B del CU021 y del CU022: informa en un solo mensaje TODOS los campos omitidos
+     * y TODOS los que exceden su longitud maxima.
+     */
+    private void lanzarSiHayErrores(List<String> omitidos, List<String> largos) {
+        List<String> partes = new ArrayList<>();
+        if (!omitidos.isEmpty()) {
+            partes.add("Faltan completar los siguientes campos obligatorios: " + String.join(", ", omitidos) + ".");
+        }
+        if (!largos.isEmpty()) {
+            partes.add("Los siguientes campos exceden su longitud maxima: " + String.join(", ", largos) + ".");
+        }
+        if (!partes.isEmpty()) {
+            throw new NegocioException(String.join(" ", partes));
+        }
+    }
+
+    private static void revisarCampo(String valor, String campo, int maximo, boolean obligatorio,
+                                     List<String> omitidos, List<String> largos) {
+        if (valor == null || valor.isBlank()) {
+            if (obligatorio) {
+                omitidos.add(campo);
+            }
+        } else if (valor.trim().length() > maximo) {
+            largos.add(campo + " (maximo " + maximo + " caracteres)");
         }
     }
 

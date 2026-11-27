@@ -6,6 +6,7 @@ import ar.edu.utn.frsf.capitalhumano.dto.CandidatoGestionDTO;
 import ar.edu.utn.frsf.capitalhumano.dto.ItemRespuestaDTO;
 import ar.edu.utn.frsf.capitalhumano.dto.PreguntaCuestionarioDTO;
 import ar.edu.utn.frsf.capitalhumano.dto.PreguntaDTO;
+import ar.edu.utn.frsf.capitalhumano.exception.AccesoDenegadoException;
 import ar.edu.utn.frsf.capitalhumano.exception.NegocioException;
 import ar.edu.utn.frsf.capitalhumano.model.Candidato;
 import ar.edu.utn.frsf.capitalhumano.model.Competencia;
@@ -25,19 +26,26 @@ import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
+import java.text.Normalizer;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -62,7 +70,9 @@ import java.util.stream.Collectors;
 @Service
 public class GestorEvaluacion {
 
-    private static final String CARACTERES_CLAVE = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    private static final String LETRAS_CLAVE = "ABCDEFGHJKLMNPQRSTUVWXYZ";
+    private static final String DIGITOS_CLAVE = "23456789";
+    private static final String CARACTERES_CLAVE = LETRAS_CLAVE + DIGITOS_CLAVE;
     private static final int LONGITUD_CLAVE = 8;
     private static final SecureRandom RANDOM = new SecureRandom();
 
@@ -138,6 +148,7 @@ public class GestorEvaluacion {
      * @return lista de {@link CandidatoGestionDTO} con sus claves de ingreso generadas
      * @exception NegocioException si faltan datos, algun candidato tiene cuestionario activo o el puesto no es evaluable
      */
+    @Transactional
     public List<CandidatoGestionDTO> iniciarEvaluacion(List<Integer> nrosCandidatos,
                                                        String codigoPuesto,
                                                        int idEmpresa) {
@@ -150,6 +161,9 @@ public class GestorEvaluacion {
                 : puesto.getEmpresa();
         if (empresa == null) {
             throw new NegocioException("Debe seleccionar una empresa valida para la evaluacion.");
+        }
+        if (puesto.getEmpresa() != null && puesto.getEmpresa().getIdEmpresa() != empresa.getIdEmpresa()) {
+            throw new NegocioException("El puesto " + puesto.getCodigo() + " no pertenece a la empresa seleccionada.");
         }
 
         gestorCompetencia.validarCompetenciasEvaluables(puesto);
@@ -197,6 +211,7 @@ public class GestorEvaluacion {
      * @return ultima {@link Evaluacion} generada
      * @exception NegocioException si la lista de candidatos esta vacia o el puesto no es evaluable
      */
+    @Transactional
     public Evaluacion iniciarEvaluacion(List<Candidato> candidatos, Puesto puesto, Empresa empresa) {
         if (candidatos == null || candidatos.isEmpty()) {
             throw new NegocioException("Debe indicar al menos un candidato.");
@@ -226,9 +241,10 @@ public class GestorEvaluacion {
             Cuestionario cuest = new Cuestionario();
             cuest.setInstrucciones(instruccionesPorDefecto);
             cuest.setTiempoLimite(tiempoLimiteMinutos);
-            cuest.setEstado("Activo");
+            LocalDateTime creacion = LocalDateTime.now();
+            cuest.cambiarEstado("Activo", creacion);
             cuest.setClaveIngreso(clave);
-            cuest.setFechaCreacion(LocalDateTime.now());
+            cuest.setFechaCreacion(creacion);
             cuest.setCantidadAccesos(0);
             daoFactory.getCuestionarioDAO().guardar(cuest, ev.getIdEvaluacion());
 
@@ -294,7 +310,9 @@ public class GestorEvaluacion {
      */
     public String generarNombreArchivoExcel(String nombreFuncion) {
         String timestamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd-HH-mm"));
-        String funcionLimpia = (nombreFuncion != null ? nombreFuncion.trim() : "Evaluacion")
+        // Se quitan los acentos ("Función" -> "Funcion") y se reemplaza el resto de los caracteres no validos.
+        String funcionLimpia = Normalizer.normalize(nombreFuncion != null ? nombreFuncion.trim() : "Evaluacion", Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "")
                 .replaceAll("[^a-zA-Z0-9_-]", "_");
         return timestamp + "-" + funcionLimpia + ".xls";
     }
@@ -315,20 +333,6 @@ public class GestorEvaluacion {
     }
 
     /**
-     * Obtiene las evaluaciones registradas para un puesto y empresa determinados.
-     *
-     * @param puesto puesto consultado
-     * @param empresa empresa consultada
-     * @return lista de {@link Evaluacion} coincidentes
-     */
-    public List<Evaluacion> obtenerCandidatosEvaluados(Puesto puesto, Empresa empresa) {
-        return daoFactory.getEvaluacionDAO().buscarPorPuesto(puesto).stream()
-                .filter(e -> empresa == null || (e.getEmpresa() != null
-                        && e.getEmpresa().getIdEmpresa() == empresa.getIdEmpresa()))
-                .collect(Collectors.toList());
-    }
-
-    /**
      * Autentica a un candidato mediante su tipo de documento, numero de documento y clave de ingreso
      * (CU001 / precondicion CU026), verificando que posea un cuestionario vigente.
      *
@@ -338,6 +342,7 @@ public class GestorEvaluacion {
      * @return {@link CandidatoCuestionarioDTO} con el estado inicial o bloque pendiente del cuestionario
      * @exception NegocioException si las credenciales son invalidas o el cuestionario expiro
      */
+    @Transactional(noRollbackFor = NegocioException.class)
     public CandidatoCuestionarioDTO autenticarCandidato(String tipoDocumento, String nroDocumento, String clave) {
         if (tipoDocumento == null || tipoDocumento.isBlank()
                 || nroDocumento == null || nroDocumento.isBlank()
@@ -364,22 +369,35 @@ public class GestorEvaluacion {
             throw new NegocioException("Los datos ingresados no son validos o no existe un cuestionario para el Candidato.");
         }
 
-        return prepararIngresoCuestionario(evalVigente.getIdEvaluacion());
+        CandidatoCuestionarioDTO dto = prepararIngresoCuestionario(evalVigente.getIdEvaluacion());
+
+        // Se emite un token de sesion: los pedidos siguientes sobre el cuestionario lo tienen que presentar.
+        String token = generarTokenSesion();
+        daoFactory.getCuestionarioDAO().actualizarTokenSesion(evalVigente.getCuestionario().getIdCuestionario(),
+                hashToken(token));
+        dto.setTokenSesion(token);
+        return dto;
     }
 
     /**
-     * Autentica a un candidato exclusivamente mediante su clave de ingreso.
+     * Verifica que el pedido sobre el cuestionario venga del candidato que se autentico (CU026):
+     * el token recibido tiene que coincidir con el de la ultima autenticacion de ese cuestionario.
+     * Sin esta verificacion, cualquiera podria responder el cuestionario de otro candidato
+     * conociendo solo el identificador de la evaluacion.
      *
-     * @param clave clave alfanumerica de ingreso
-     * @return instancia de {@link Candidato} autenticada
-     * @exception NegocioException si la clave no corresponde a ningun candidato
+     * @param idEvaluacion identificador de la evaluacion sobre la que se opera
+     * @param token token de sesion recibido en el encabezado {@code X-Token-Cuestionario}
+     * @exception AccesoDenegadoException si el token falta o no corresponde al cuestionario
      */
-    public Candidato autenticarCandidatoPorClave(String clave) {
-        Candidato c = daoFactory.getCandidatoDAO().buscarPorClaveIngreso(clave);
-        if (c == null) {
-            throw new NegocioException("La clave de ingreso no es valida.");
+    public void validarSesionCandidato(int idEvaluacion, String token) {
+        Evaluacion ev = daoFactory.getEvaluacionDAO().buscarPorId(idEvaluacion);
+        String hashGuardado = ev != null && ev.getCuestionario() != null ? ev.getCuestionario().getHashTokenSesion() : null;
+        if (token == null || token.isBlank() || hashGuardado == null
+                || !MessageDigest.isEqual(hashToken(token.trim()).getBytes(StandardCharsets.US_ASCII),
+                hashGuardado.getBytes(StandardCharsets.US_ASCII))) {
+            throw new AccesoDenegadoException(
+                    "La sesion del cuestionario no es valida o expiro. Vuelva a ingresar con su documento y clave.");
         }
-        return c;
     }
 
     /**
@@ -393,6 +411,7 @@ public class GestorEvaluacion {
      * @return {@link CandidatoCuestionarioDTO} listo para la interfaz
      * @exception NegocioException si el cuestionario expiro o supero el limite de accesos
      */
+    @Transactional(noRollbackFor = NegocioException.class)
     public CandidatoCuestionarioDTO prepararIngresoCuestionario(int idEvaluacion) {
         Evaluacion ev = obtenerEvaluacion(idEvaluacion);
         Cuestionario cuest = ev.getCuestionario();
@@ -440,6 +459,7 @@ public class GestorEvaluacion {
      * @return {@link CandidatoCuestionarioDTO} posicionado en el bloque 1
      * @exception NegocioException si el cuestionario no esta en estado Activo o no hay preguntas suficientes
      */
+    @Transactional(noRollbackFor = NegocioException.class)
     public CandidatoCuestionarioDTO armarCuestionario(int idEvaluacion) {
         Evaluacion ev = obtenerEvaluacion(idEvaluacion);
         Cuestionario cuest = ev.getCuestionario();
@@ -482,7 +502,7 @@ public class GestorEvaluacion {
 
         cuest.setPreguntas(preguntasSeleccionadas);
         cuest.setBloquePorPregunta(mapaBloques);
-        cuest.setEstado("En Proceso");
+        cuest.cambiarEstado("En Proceso", ahora);
         cuest.setFechaInicio(ahora);
         cuest.setUltimoIngreso(ahora);
         cuest.setCantidadAccesos(1);
@@ -504,6 +524,7 @@ public class GestorEvaluacion {
      * @return {@link CandidatoCuestionarioDTO} con el siguiente bloque o con estado "Completo" si finalizo
      * @exception NegocioException si se agoto el tiempo o quedaron preguntas sin responder en el bloque
      */
+    @Transactional(noRollbackFor = NegocioException.class)
     public CandidatoCuestionarioDTO responderBloque(int idEvaluacion,
                                                     int bloque,
                                                     List<ItemRespuestaDTO> respuestasBloque) {
@@ -519,6 +540,14 @@ public class GestorEvaluacion {
             throw new NegocioException("Se agoto el tiempo limite durante la resolucion. El cuestionario quedo Incompleto.");
         }
 
+        // Solo se acepta el bloque pendiente: un bloque confirmado no se puede volver a responder
+        // ni se puede saltear un bloque (descripcion del problema y paso 4 del CU026).
+        int bloquePendiente = calcularBloquePendiente(cuest);
+        if (hayPreguntasSinResponder(cuest).isEmpty() || bloque != bloquePendiente) {
+            throw new NegocioException("El bloque " + bloque + " no es el bloque pendiente del cuestionario (bloque pendiente: "
+                    + bloquePendiente + "). Las respuestas de un bloque confirmado no se pueden modificar.");
+        }
+
         List<Pregunta> preguntasDelBloque = cuest.getPreguntas().stream()
                 .filter(p -> cuest.getBloquePorPregunta().getOrDefault(p.getIdPregunta(), 1) == bloque)
                 .collect(Collectors.toList());
@@ -532,16 +561,17 @@ public class GestorEvaluacion {
             }
         }
 
+        // Flujo 6.A: se informa que preguntas faltan, con la letra que tienen en pantalla dentro del bloque (A, B, C...).
         List<String> faltantes = new ArrayList<>();
-        for (Pregunta p : preguntasDelBloque) {
-            if (!ordenPorPregunta.containsKey(p.getIdPregunta())) {
-                faltantes.add(p.getTextoPregunta());
+        for (int i = 0; i < preguntasDelBloque.size(); i++) {
+            if (!ordenPorPregunta.containsKey(preguntasDelBloque.get(i).getIdPregunta())) {
+                faltantes.add(String.valueOf((char) ('A' + i % 26)));
             }
         }
         if (!faltantes.isEmpty()) {
             throw new NegocioException(
                     "Debe responder todas las preguntas del bloque antes de continuar. Preguntas sin responder: "
-                            + faltantes.size());
+                            + String.join(", ", faltantes) + ".");
         }
 
         List<RespuestaCompletada> nuevasRespuestas = new ArrayList<>();
@@ -561,6 +591,10 @@ public class GestorEvaluacion {
             return construirCuestionarioDTO(ev, bloque + 1);
         }
 
+        // Control final: el cuestionario solo pasa a Completo si todas sus preguntas tienen respuesta.
+        if (!hayPreguntasSinResponder(cuest).isEmpty()) {
+            throw new NegocioException("El cuestionario tiene preguntas sin responder y no puede finalizarse.");
+        }
         finalizarEvaluacion(ev);
         CandidatoCuestionarioDTO finalizado = construirCuestionarioDTO(ev, totalBloques);
         finalizado.setPreguntas(List.of());
@@ -573,6 +607,7 @@ public class GestorEvaluacion {
      * @param e evaluacion en curso
      * @param respuestas lista de {@link RespuestaCompletada} a registrar
      */
+    @Transactional
     public void completarCuestionario(Evaluacion e, List<RespuestaCompletada> respuestas) {
         Cuestionario cuest = e.getCuestionario();
         for (RespuestaCompletada rc : respuestas) {
@@ -588,11 +623,12 @@ public class GestorEvaluacion {
      *
      * @param e evaluacion completada
      */
+    @Transactional
     public void finalizarEvaluacion(Evaluacion e) {
         Cuestionario cuest = e.getCuestionario();
         LocalDateTime ahora = LocalDateTime.now();
 
-        cuest.setEstado("Completo");
+        cuest.cambiarEstado("Completo", ahora);
         cuest.setFechaFin(ahora);
         cuest.setUltimoIngreso(ahora);
 
@@ -613,14 +649,16 @@ public class GestorEvaluacion {
      *
      * @param e evaluacion vencida
      */
+    @Transactional
     public void tiempoAgotado(Evaluacion e) {
         if (e == null || e.getCuestionario() == null) {
             return;
         }
         Cuestionario cuest = e.getCuestionario();
         String nuevoEstado = "Activo".equalsIgnoreCase(cuest.getEstado()) ? "Sin Contestar" : "Incompleto";
-        cuest.setEstado(nuevoEstado);
-        cuest.setUltimoIngreso(LocalDateTime.now());
+        // Se registra la fecha y hora del cambio de estado (CU026 1.A.1 y 1.B.1, CU032).
+        // El ultimo ingreso no se toca: el CU028 lo informa y el candidato no ingreso en este momento.
+        cuest.cambiarEstado(nuevoEstado, LocalDateTime.now());
         e.setEstado(nuevoEstado);
 
         daoFactory.getCuestionarioDAO().actualizar(cuest);
@@ -748,11 +786,44 @@ public class GestorEvaluacion {
         return dto;
     }
 
-    private String generarClaveAleatoria() {
-        StringBuilder sb = new StringBuilder(LONGITUD_CLAVE);
-        for (int i = 0; i < LONGITUD_CLAVE; i++) {
-            sb.append(CARACTERES_CLAVE.charAt(RANDOM.nextInt(CARACTERES_CLAVE.length())));
+    /**
+     * Genera la clave de ingreso del candidato (requerimiento especial del CU025): 8 caracteres
+     * aleatorios con al menos una letra y al menos un digito. Se excluyen los caracteres que se
+     * confunden al leerlos (0, O, 1, I).
+     *
+     * @return clave aleatoria de 8 caracteres con letras y digitos
+     */
+    private String generarTokenSesion() {
+        byte[] bytes = new byte[32];
+        RANDOM.nextBytes(bytes);
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+    }
+
+    /**
+     * Calcula el hash SHA-256 (hexadecimal) de un token de sesion. En la base solo se guarda el hash.
+     *
+     * @param token token de sesion en claro
+     * @return hash hexadecimal de 64 caracteres
+     */
+    static String hashToken(String token) {
+        try {
+            byte[] hash = MessageDigest.getInstance("SHA-256").digest(token.getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(hash);
+        } catch (NoSuchAlgorithmException ex) {
+            throw new IllegalStateException("SHA-256 no disponible en la JVM", ex);
         }
+    }
+
+    String generarClaveAleatoria() {
+        List<Character> caracteres = new ArrayList<>(LONGITUD_CLAVE);
+        caracteres.add(LETRAS_CLAVE.charAt(RANDOM.nextInt(LETRAS_CLAVE.length())));
+        caracteres.add(DIGITOS_CLAVE.charAt(RANDOM.nextInt(DIGITOS_CLAVE.length())));
+        for (int i = 2; i < LONGITUD_CLAVE; i++) {
+            caracteres.add(CARACTERES_CLAVE.charAt(RANDOM.nextInt(CARACTERES_CLAVE.length())));
+        }
+        Collections.shuffle(caracteres, RANDOM);
+        StringBuilder sb = new StringBuilder(LONGITUD_CLAVE);
+        caracteres.forEach(sb::append);
         return sb.toString();
     }
 }
